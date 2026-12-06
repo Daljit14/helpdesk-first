@@ -67,8 +67,13 @@ describe("ChatShell", () => {
     fireEvent.click(menu);
     expect(app).toHaveAttribute("data-drawer-open");
     expect(menu).toHaveAttribute("aria-expanded", "true");
+    expect(container.querySelector("#hfc-sidebar")).toContainElement(
+      document.activeElement as HTMLElement
+    );
+    expect(container.querySelector(".hfc-main")).toHaveAttribute("inert");
     fireEvent.keyDown(document, { key: "Escape" });
     expect(app).not.toHaveAttribute("data-drawer-open");
+    expect(menu).toHaveFocus();
   });
 
   it("collapses and restores the desktop sidebar", () => {

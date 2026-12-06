@@ -80,6 +80,7 @@ export function ChatShell({
   const [collapsed, setCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const sidebarRef = useRef<HTMLElement>(null);
   const previousPathname = useRef(pathname);
 
   useEffect(() => {
@@ -94,19 +95,23 @@ export function ChatShell({
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       setDrawerOpen(false);
-      menuButtonRef.current?.focus();
     };
     const media = window.matchMedia(DRAWER_QUERY);
+    const sidebar = sidebarRef.current;
+    const menuButton = menuButtonRef.current;
     const onBreakpoint = () => {
       if (!media.matches) setDrawerOpen(false);
     };
     document.addEventListener("keydown", onKey);
     media.addEventListener("change", onBreakpoint);
     document.body.style.overflow = "hidden";
+    if (media.matches)
+      sidebarRef.current?.querySelector<HTMLElement>("a")?.focus();
     return () => {
       document.removeEventListener("keydown", onKey);
       media.removeEventListener("change", onBreakpoint);
       document.body.style.overflow = "";
+      if (sidebar?.contains(document.activeElement)) menuButton?.focus();
     };
   }, [drawerOpen]);
 
@@ -150,7 +155,12 @@ export function ChatShell({
       data-collapsed={collapsed || undefined}
       data-drawer-open={drawerOpen || undefined}
     >
-      <aside id="hfc-sidebar" className="hfc-sidebar" aria-label="Sidebar">
+      <aside
+        id="hfc-sidebar"
+        ref={sidebarRef}
+        className="hfc-sidebar"
+        aria-label="Sidebar"
+      >
         <div className="hfc-sb-head">
           <Link href="/" className="hfc-brand" onClick={closeDrawer}>
             <BrandMark />
@@ -170,10 +180,7 @@ export function ChatShell({
             type="button"
             className="hfc-icon-btn hfc-drawer-only"
             aria-label="Close menu"
-            onClick={() => {
-              closeDrawer();
-              menuButtonRef.current?.focus();
-            }}
+            onClick={closeDrawer}
           >
             <X aria-hidden size={20} />
           </button>
@@ -184,7 +191,14 @@ export function ChatShell({
             <Link
               href="/assistant"
               className="hfc-sb-item"
-              onClick={closeDrawer}
+              onClick={(event) => {
+                closeDrawer();
+                if (pathname !== "/assistant") return;
+                event.preventDefault();
+                // Full load so the current conversation state is discarded.
+                // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+                window.location.assign("/assistant");
+              }}
             >
               <SquarePen aria-hidden size={18} />
               New chat
@@ -285,7 +299,7 @@ export function ChatShell({
 
       <div className="hfc-scrim" aria-hidden onClick={closeDrawer} />
 
-      <div className="hfc-main">
+      <div className="hfc-main" inert={drawerOpen}>
         <header className="hfc-topbar">
           <button
             ref={menuButtonRef}

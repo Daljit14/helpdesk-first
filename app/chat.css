@@ -84,6 +84,8 @@ html[data-chat] body {
     Arial,
     sans-serif;
   -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 html[data-chat] :focus-visible {
   outline: 2px solid var(--hfc-accent);
@@ -385,6 +387,12 @@ html[data-chat] :focus-visible {
   }
   .hfc-title-btn {
     padding: 0 6px;
+  }
+  .hfc-sidebar {
+    overscroll-behavior: contain;
+  }
+  .hfc-topbar {
+    padding-right: max(12px, env(safe-area-inset-right));
   }
 }
 
@@ -871,6 +879,51 @@ html[data-chat].dark .hfc-dock [data-composer] {
   border-radius: 50%;
   background: var(--hfc-btn);
   color: var(--hfc-btn-text);
+}
+
+/* ---------- Phone browsers (after base rules so they win) ---------- */
+@media (max-width: 899px) {
+  .hfc-section-head a,
+  .hfc-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .hfc-section-head {
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .hfc-links {
+    gap: 0 18px;
+  }
+  .hfc-a-head .hfc-big-ico {
+    display: none;
+  }
+  .hfc-a-head h1 {
+    font-size: 21px;
+  }
+  .hfc-online {
+    align-items: flex-start;
+    max-width: 100%;
+    font-size: 12px;
+    text-align: left;
+  }
+  .hfc-online::before {
+    flex: none;
+    margin-top: 5px;
+  }
+}
+
+@media (max-width: 420px) {
+  .hfc-title-btn .hfc-muted {
+    display: none;
+  }
+  .hfc-assistant [data-stepper] ol {
+    padding: 0 8px;
+  }
+  .hfc-assistant [data-stepper] li > span:last-child {
+    font-size: 10px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

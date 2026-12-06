@@ -157,6 +157,34 @@ export function AssistantWorkspace({
     initialTranscript(initialProblem)
   );
   const noticeIdSequence = useRef(0);
+
+  const chatRootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const root = chatRootRef.current;
+    if (!chatUi || !root || typeof ResizeObserver === "undefined") return;
+    // Keep the newest message above the sticky composer on short screens.
+    const revealLatest = () => {
+      const messages = root.querySelectorAll<HTMLElement>("[data-msg]");
+      if (messages.length < 2) return;
+      const last = messages[messages.length - 1];
+      const rect = last.getBoundingClientRect();
+      const shift = new DOMMatrixReadOnly(getComputedStyle(last).transform).m42;
+      const dock = root.querySelector(".hfc-dock");
+      const topbar = document.querySelector(".hfc-topbar");
+      const dockTop = dock?.getBoundingClientRect().top ?? window.innerHeight;
+      const topbarBottom = topbar?.getBoundingClientRect().bottom ?? 0;
+      const hidden = Math.min(
+        rect.bottom - shift + 12 - dockTop,
+        rect.top - shift - topbarBottom
+      );
+      if (hidden > 0) window.scrollBy({ top: hidden });
+    };
+    const observer = new ResizeObserver(revealLatest);
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, [chatUi]);
+
   const userTurns = transcript
     .filter((turn) => turn.role === "user")
     .map((turn) => turn.text);
@@ -637,6 +665,7 @@ export function AssistantWorkspace({
 
   return (
     <div
+      ref={chatRootRef}
       className={cn(
         "mx-auto flex w-full max-w-3xl flex-col",
         chatUi && "hfc-assistant"

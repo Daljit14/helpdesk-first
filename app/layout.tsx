@@ -38,6 +38,7 @@ export const viewport: Viewport = {
     { media: "(prefers-color-scheme: light)", color: "#F6F5FB" },
     { media: "(prefers-color-scheme: dark)", color: "#16112A" },
   ],
+  ...(isUiChatEnabled() ? { viewportFit: "cover" as const } : {}),
 };
 
 export default async function RootLayout({

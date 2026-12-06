@@ -193,7 +193,8 @@ export function ChatShell({
               className="hfc-sb-item"
               onClick={(event) => {
                 closeDrawer();
-                if (pathname !== "/assistant") return;
+                const newTab = event.metaKey || event.ctrlKey || event.shiftKey;
+                if (pathname !== "/assistant" || newTab) return;
                 event.preventDefault();
                 // Full load so the current conversation state is discarded.
                 // eslint-disable-next-line @next/next/no-location-assign-relative-destination

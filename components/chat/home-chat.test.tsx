@@ -20,7 +20,10 @@ vi.mock("next/link", () => ({
 }));
 
 describe("HomeChat", () => {
-  beforeEach(() => push.mockReset());
+  beforeEach(() => {
+    push.mockReset();
+    sessionStorage.clear();
+  });
   afterEach(cleanup);
 
   it("sends the problem and device to the real assistant", () => {
@@ -69,5 +72,30 @@ describe("HomeChat", () => {
       "href",
       "/assistant?q=My+Wi-Fi+keeps+dropping&intent=solve"
     );
+  });
+
+  it("hands the drafted problem to a person", () => {
+    render(<HomeChat />);
+    expect(
+      screen.getByRole("link", { name: "Talk to a person" })
+    ).toHaveAttribute("href", "/assistant?intent=human");
+    fireEvent.change(screen.getByLabelText("Describe your problem"), {
+      target: { value: "VPN fails" },
+    });
+    expect(
+      screen.getByRole("link", { name: "Talk to a person" })
+    ).toHaveAttribute("href", "/assistant?q=VPN+fails&intent=human");
+  });
+
+  it("restores the draft and device after a reload", async () => {
+    sessionStorage.setItem(
+      "hf-chat-start",
+      JSON.stringify({ problem: "Laptop is slow", device: "Windows" })
+    );
+    render(<HomeChat />);
+    expect(
+      await screen.findByDisplayValue("Laptop is slow")
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Device")).toHaveValue("Windows");
   });
 });

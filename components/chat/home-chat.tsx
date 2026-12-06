@@ -78,6 +78,8 @@ const SELF_CHECKS = [
   { label: "System status", href: "/status" },
 ];
 
+const DRAFT_KEY = "hf-chat-start";
+
 export function HomeChat({
   initialQuery = "",
   initialPlatform = "",
@@ -94,14 +96,33 @@ export function HomeChat({
   const canSubmit = problem.trim().length > 0;
 
   useEffect(() => {
+    if (initialQuery || initialPlatform) return;
+    const saved = sessionStorage.getItem(DRAFT_KEY);
+    if (!saved) return;
+    try {
+      const value = JSON.parse(saved) as { problem?: string; device?: string };
+      queueMicrotask(() => {
+        setProblem(value.problem ?? "");
+        setDevice(normalizePlatform(value.device ?? "") ?? "");
+      });
+    } catch {
+      sessionStorage.removeItem(DRAFT_KEY);
+    }
+  }, [initialQuery, initialPlatform]);
+
+  useEffect(() => {
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ problem, device }));
+  }, [problem, device]);
+
+  useEffect(() => {
     const el = inputRef.current;
     if (!el) return;
     el.style.height = "auto";
     el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
   }, [problem]);
 
-  function assistantHref(text: string) {
-    const params = new URLSearchParams({ q: text.trim(), intent: "solve" });
+  function assistantHref(text: string, intent = "solve") {
+    const params = new URLSearchParams({ q: text.trim(), intent });
     if (device) params.set("platform", platformSlug(device));
     return `/assistant?${params.toString()}`;
   }
@@ -303,7 +324,14 @@ export function HomeChat({
               <Link href="/tickets" className="hfc-pill-btn">
                 My tickets
               </Link>
-              <Link href="/assistant" className="hfc-pill-btn hfc-solid">
+              <Link
+                href={
+                  canSubmit
+                    ? assistantHref(problem, "human")
+                    : "/assistant?intent=human"
+                }
+                className="hfc-pill-btn hfc-solid"
+              >
                 Talk to a person
               </Link>
             </div>

@@ -883,6 +883,10 @@ html[data-chat].dark .hfc-dock [data-composer] {
 
 /* ---------- Phone browsers (after base rules so they win) ---------- */
 @media (max-width: 899px) {
+  .hfc-content {
+    padding-right: env(safe-area-inset-right);
+    padding-left: env(safe-area-inset-left);
+  }
   .hfc-section-head a,
   .hfc-links a {
     display: inline-flex;

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { adminLogout } from "@/app/actions/admin-auth";
 import { adminRoleLabel, getAdminSession } from "@/lib/admin/auth";
@@ -22,6 +22,9 @@ import { isUiV2Enabled } from "@/lib/ui-v2";
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
+
+// The staff console has no safe-area padding, so keep it out of the cutouts.
+export const viewport: Viewport = { viewportFit: "auto" };
 
 function LegacyAdminLayout({
   children,

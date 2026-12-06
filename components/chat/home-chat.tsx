@@ -97,21 +97,25 @@ export function HomeChat({
 
   useEffect(() => {
     if (initialQuery || initialPlatform) return;
-    const saved = sessionStorage.getItem(DRAFT_KEY);
-    if (!saved) return;
     try {
+      const saved = sessionStorage.getItem(DRAFT_KEY);
+      if (!saved) return;
       const value = JSON.parse(saved) as { problem?: string; device?: string };
       queueMicrotask(() => {
         setProblem(value.problem ?? "");
         setDevice(normalizePlatform(value.device ?? "") ?? "");
       });
     } catch {
-      sessionStorage.removeItem(DRAFT_KEY);
+      // Storage blocked or draft unreadable; start empty.
     }
   }, [initialQuery, initialPlatform]);
 
   useEffect(() => {
-    sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ problem, device }));
+    try {
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ problem, device }));
+    } catch {
+      // Storage blocked; drafts just won't survive a reload.
+    }
   }, [problem, device]);
 
   useEffect(() => {

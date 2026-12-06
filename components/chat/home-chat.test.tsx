@@ -98,4 +98,18 @@ describe("HomeChat", () => {
     ).toBeInTheDocument();
     expect(screen.getByLabelText("Device")).toHaveValue("Windows");
   });
+
+  it("still renders when storage is blocked", () => {
+    const blocked = vi
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementation(() => {
+        throw new Error("blocked");
+      });
+    render(<HomeChat />);
+    fireEvent.change(screen.getByLabelText("Describe your problem"), {
+      target: { value: "Wi-Fi" },
+    });
+    expect(screen.getByDisplayValue("Wi-Fi")).toBeInTheDocument();
+    blocked.mockRestore();
+  });
 });

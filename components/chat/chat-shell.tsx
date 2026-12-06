@@ -237,6 +237,7 @@ export function ChatShell({
                   <Link
                     href={href}
                     className="hfc-sb-item"
+                    aria-current={pathname === href ? "page" : undefined}
                     onClick={closeDrawer}
                   >
                     <Icon aria-hidden size={18} />

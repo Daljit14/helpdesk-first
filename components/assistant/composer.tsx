@@ -1,6 +1,6 @@
 "use client";
 
-import { Info } from "lucide-react";
+import { ArrowUp, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -13,6 +13,7 @@ export function Composer({
   placeholder = "Describe your IT problem…",
   hint = null,
   hintTone = "muted",
+  chat = false,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -23,10 +24,12 @@ export function Composer({
   /** Live, non-blocking hint shown under the textarea while typing. */
   hint?: string | null;
   hintTone?: "muted" | "warning" | "danger";
+  /** Chat-style redesign: round icon send button. */
+  chat?: boolean;
 }) {
   return (
     <div>
-      <div className="flex items-end gap-2">
+      <div data-composer className="flex items-end gap-2">
         <label htmlFor="assistant-input" className="sr-only">
           Describe your IT problem
         </label>
@@ -55,8 +58,10 @@ export function Composer({
           size="lg"
           onClick={onSend}
           disabled={disabled || sendDisabled}
+          data-send
+          aria-label={chat ? "Send" : undefined}
         >
-          Send
+          {chat ? <ArrowUp aria-hidden /> : "Send"}
         </Button>
       </div>
       <p

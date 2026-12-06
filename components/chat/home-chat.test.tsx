@@ -1,0 +1,73 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { HomeChat } from "./home-chat";
+
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("next/link", () => ({
+  default: ({
+    children,
+    href,
+    ...props
+  }: {
+    children: React.ReactNode;
+    href: string;
+  }) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  ),
+}));
+
+describe("HomeChat", () => {
+  beforeEach(() => push.mockReset());
+  afterEach(cleanup);
+
+  it("sends the problem and device to the real assistant", () => {
+    render(<HomeChat />);
+    const send = screen.getByRole("button", { name: "Get help" });
+    expect(send).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Describe your problem"), {
+      target: { value: "Printer says offline" },
+    });
+    fireEvent.change(screen.getByLabelText("Device"), {
+      target: { value: "Mac" },
+    });
+    fireEvent.click(send);
+    expect(push).toHaveBeenCalledWith(
+      "/assistant?q=Printer+says+offline&intent=solve&platform=mac"
+    );
+  });
+
+  it("sends on Enter but not Shift+Enter", () => {
+    render(<HomeChat initialQuery="Wi-Fi drops" />);
+    const input = screen.getByLabelText("Describe your problem");
+    fireEvent.keyDown(input, { key: "Enter", shiftKey: true });
+    expect(push).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(push).toHaveBeenCalledWith("/assistant?q=Wi-Fi+drops&intent=solve");
+  });
+
+  it("links categories, devices and guides to real pages", () => {
+    render(<HomeChat />);
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: "What can we help you fix?",
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /Printer Offline, jams/ })
+    ).toHaveAttribute("href", "/browse?category=printer");
+    expect(screen.getByRole("link", { name: /iOS/ })).toHaveAttribute(
+      "href",
+      "/browse?platform=ios"
+    );
+    expect(
+      screen.getByRole("link", { name: /Wi-Fi keeps dropping/ })
+    ).toHaveAttribute(
+      "href",
+      "/assistant?q=My+Wi-Fi+keeps+dropping&intent=solve"
+    );
+  });
+});

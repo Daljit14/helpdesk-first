@@ -3,6 +3,7 @@ import { Plus_Jakarta_Sans, IBM_Plex_Mono } from "next/font/google";
 import Script from "next/script";
 import { ReactNode } from "react";
 import "./globals.css";
+import "./chat.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { AppShell } from "@/components/shell/app-shell";
 import { ServiceWorkerRegister } from "@/components/sw-register";
@@ -12,6 +13,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { membershipFor } from "@/lib/admin/auth";
 import { AnalyticsTracker } from "@/components/analytics-tracker";
 import { isUiV2Enabled } from "@/lib/ui-v2";
+import { isUiChatEnabled } from "@/lib/ui-chat";
 
 const jakarta = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
@@ -59,6 +61,7 @@ export default async function RootLayout({
       lang="en"
       className={`${jakarta.variable} ${ibmPlexMono.variable} h-full antialiased light`}
       data-ui={isUiV2Enabled() ? "v2" : undefined}
+      data-chat={isUiChatEnabled() ? "" : undefined}
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col bg-background text-foreground font-sans">
@@ -79,6 +82,7 @@ export default async function RootLayout({
             email={user?.email ?? null}
             userId={user?.id ?? null}
             staff={staff}
+            chatUi={isUiChatEnabled()}
             displayName={
               typeof user?.user_metadata?.full_name === "string"
                 ? user.user_metadata.full_name

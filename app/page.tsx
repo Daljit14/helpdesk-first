@@ -2,6 +2,8 @@ import { HomePage } from "@/components/home-page";
 import { normalizePlatform } from "@/lib/platform";
 import { HomeStart } from "@/components/v2/home-start";
 import { isUiV2Enabled } from "@/lib/ui-v2";
+import { isUiChatEnabled } from "@/lib/ui-chat";
+import { HomeChat } from "@/components/chat/home-chat";
 import { getCurrentUser } from "@/lib/supabase/user";
 import { getTickets } from "@/lib/guides-data";
 import {
@@ -25,6 +27,15 @@ export default async function Home({
   searchParams: Promise<PageSearchParams>;
 }) {
   const params = await searchParams;
+
+  if (isUiChatEnabled()) {
+    return (
+      <HomeChat
+        initialQuery={parseString(params.q)}
+        initialPlatform={parseString(params.platform)}
+      />
+    );
+  }
 
   if (isUiV2Enabled()) {
     const user = await getCurrentUser();

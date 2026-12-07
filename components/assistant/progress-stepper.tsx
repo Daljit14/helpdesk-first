@@ -28,7 +28,10 @@ export function ProgressStepper({ current }: { current: number }) {
   const percent = (safe / (STAGES.length - 1)) * 100;
 
   return (
-    <div className="mb-8 rounded-[24px] border border-border bg-card px-4 py-5 shadow-sm sm:px-6">
+    <div
+      data-stepper
+      className="mb-8 rounded-[24px] border border-border bg-card px-4 py-5 shadow-sm sm:px-6"
+    >
       <p className="sr-only">
         Step {safe + 1} of {STAGES.length}: {STAGES[safe].label}
       </p>

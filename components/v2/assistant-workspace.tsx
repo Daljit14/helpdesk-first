@@ -92,6 +92,7 @@ export function AssistantWorkspace({
   stepPolicyEnabled = false,
   answerEngineAvailable = false,
   chatAvailable = false,
+  chatUi = false,
 }: {
   initialProblem?: string;
   initialPlatform?: Platform | null;
@@ -104,6 +105,8 @@ export function AssistantWorkspace({
   stepPolicyEnabled?: boolean;
   answerEngineAvailable?: boolean;
   chatAvailable?: boolean;
+  /** Chat-style redesign (NEXT_PUBLIC_UI_CHAT_ENABLED). */
+  chatUi?: boolean;
 }) {
   const intake = useAssistantIntake({
     initialProblem,
@@ -154,6 +157,34 @@ export function AssistantWorkspace({
     initialTranscript(initialProblem)
   );
   const noticeIdSequence = useRef(0);
+
+  const chatRootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const root = chatRootRef.current;
+    if (!chatUi || !root || typeof ResizeObserver === "undefined") return;
+    // Keep the newest message above the sticky composer on short screens.
+    const revealLatest = () => {
+      const messages = root.querySelectorAll<HTMLElement>("[data-msg]");
+      if (messages.length < 2) return;
+      const last = messages[messages.length - 1];
+      const rect = last.getBoundingClientRect();
+      const shift = new DOMMatrixReadOnly(getComputedStyle(last).transform).m42;
+      const dock = root.querySelector(".hfc-dock");
+      const topbar = document.querySelector(".hfc-topbar");
+      const dockTop = dock?.getBoundingClientRect().top ?? window.innerHeight;
+      const topbarBottom = topbar?.getBoundingClientRect().bottom ?? 0;
+      const hidden = Math.min(
+        rect.bottom - shift + 12 - dockTop,
+        rect.top - shift - topbarBottom
+      );
+      if (hidden > 0) window.scrollBy({ top: hidden });
+    };
+    const observer = new ResizeObserver(revealLatest);
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, [chatUi]);
+
   const userTurns = transcript
     .filter((turn) => turn.role === "user")
     .map((turn) => turn.text);
@@ -633,35 +664,57 @@ export function AssistantWorkspace({
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col">
-      <div className="hf-rise relative mb-5 overflow-hidden rounded-[28px] bg-[linear-gradient(135deg,#5b3cc4,#8b6cf6_60%,#c084fc)] p-6 text-white shadow-[var(--shadow-md)] sm:p-7">
-        <span
-          aria-hidden
-          className="absolute -top-16 right-10 h-48 w-48 rounded-full bg-white/10"
-        />
-        <span
-          aria-hidden
-          className="absolute -bottom-20 left-1/3 h-44 w-44 rounded-full bg-pink-400/20"
-        />
-        <div className="relative flex items-center gap-4">
-          <Avatar id="bot" size={64} className="ring-4 ring-white/25" />
-          <div className="min-w-0">
-            <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
-              Support Assistant
-            </h1>
-            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white/90">
-              <span className="inline-flex items-center gap-1.5 font-semibold">
-                <span className="relative flex h-2 w-2">
-                  <span className="hf-ping absolute inset-0 rounded-full bg-[#5ee0a8]" />
-                  <span className="relative h-2 w-2 rounded-full bg-[#5ee0a8]" />
+    <div
+      ref={chatRootRef}
+      className={cn(
+        "mx-auto flex w-full max-w-3xl flex-col",
+        chatUi && "hfc-assistant"
+      )}
+    >
+      {chatUi ? (
+        <header className="hfc-a-head">
+          <span className="hfc-big-ico" aria-hidden>
+            <Bot className="h-6 w-6" />
+          </span>
+          <h1>Support Assistant</h1>
+          <p>
+            Describe what’s wrong. I’ll find an approved fix or get you to a
+            person.
+          </p>
+          <span className="hfc-online">
+            Online · Grounded in approved HelpDesk First guides
+          </span>
+        </header>
+      ) : (
+        <div className="hf-rise relative mb-5 overflow-hidden rounded-[28px] bg-[linear-gradient(135deg,#5b3cc4,#8b6cf6_60%,#c084fc)] p-6 text-white shadow-[var(--shadow-md)] sm:p-7">
+          <span
+            aria-hidden
+            className="absolute -top-16 right-10 h-48 w-48 rounded-full bg-white/10"
+          />
+          <span
+            aria-hidden
+            className="absolute -bottom-20 left-1/3 h-44 w-44 rounded-full bg-pink-400/20"
+          />
+          <div className="relative flex items-center gap-4">
+            <Avatar id="bot" size={64} className="ring-4 ring-white/25" />
+            <div className="min-w-0">
+              <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+                Support Assistant
+              </h1>
+              <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white/90">
+                <span className="inline-flex items-center gap-1.5 font-semibold">
+                  <span className="relative flex h-2 w-2">
+                    <span className="hf-ping absolute inset-0 rounded-full bg-[#5ee0a8]" />
+                    <span className="relative h-2 w-2 rounded-full bg-[#5ee0a8]" />
+                  </span>
+                  Online
                 </span>
-                Online
-              </span>
-              <span>Grounded in approved HelpDesk First guides.</span>
-            </p>
+                <span>Grounded in approved HelpDesk First guides.</span>
+              </p>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       <ProgressStepper
         current={
@@ -916,7 +969,13 @@ export function AssistantWorkspace({
       </div>
 
       {!ticketIntent && (
-        <div className="mt-8 border-t border-border bg-background pt-4 [padding-bottom:env(safe-area-inset-bottom)]">
+        <div
+          className={cn(
+            chatUi
+              ? "hfc-dock"
+              : "mt-8 border-t border-border bg-background pt-4 [padding-bottom:env(safe-area-inset-bottom)]"
+          )}
+        >
           <div className="mb-3 flex flex-wrap gap-2">
             {intake.platform && (
               <button
@@ -965,6 +1024,7 @@ export function AssistantWorkspace({
                 ? "Answer the question…"
                 : "Describe your IT problem…"
             }
+            chat={chatUi}
           />
           <div className="mt-3 flex items-center justify-between gap-3">
             <p className="text-xs text-muted-foreground">{SAFE_USE_WARNING}</p>
@@ -1169,7 +1229,7 @@ function Message({
 }) {
   if (side === "user") {
     return (
-      <div className="hf-rise flex justify-end">
+      <div data-msg="user" className="hf-rise flex justify-end">
         <div className="max-w-[85%] rounded-2xl rounded-br-md bg-primary px-4 py-3 text-primary-foreground shadow-sm">
           <span className="sr-only">You: </span>
           <p className="whitespace-pre-wrap">{text}</p>
@@ -1178,7 +1238,7 @@ function Message({
     );
   }
   return (
-    <div className="hf-rise flex items-end gap-2.5">
+    <div data-msg="assistant" className="hf-rise flex items-end gap-2.5">
       <span
         aria-hidden
         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm"

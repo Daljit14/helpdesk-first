@@ -37,6 +37,7 @@ import { BrandMark } from "@/components/shell/brand-mark";
 import { Avatar } from "@/components/avatar/avatar";
 import { AccountChip } from "@/components/shell/account-chip";
 import { TypewriterText } from "@/components/assistant/typewriter-text";
+import { ChatShell } from "@/components/chat/chat-shell";
 import { cn } from "@/lib/utils";
 
 type NavItem = {
@@ -360,6 +361,7 @@ export function AppShell({
   aiEnabled = false,
   avatar,
   displayName,
+  chatUi = false,
 }: {
   children: ReactNode;
   email?: string | null;
@@ -369,6 +371,8 @@ export function AppShell({
   avatar?: string | null;
   /** Optional full name (user_metadata.full_name) shown on the account chip. */
   displayName?: string | null;
+  /** Chat-style redesign shell (NEXT_PUBLIC_UI_CHAT_ENABLED). */
+  chatUi?: boolean;
 }) {
   const pathname = usePathname() ?? "/";
   const { theme, toggleTheme } = useTheme();
@@ -384,6 +388,17 @@ export function AppShell({
   }, [pathname]);
 
   if (pathname.startsWith("/admin")) return <>{children}</>;
+  if (chatUi)
+    return (
+      <ChatShell
+        email={email}
+        staff={staff}
+        aiEnabled={aiEnabled}
+        displayName={displayName}
+      >
+        {children}
+      </ChatShell>
+    );
 
   const breadcrumbs = breadcrumbsForPath(pathname);
   const themeLabel = `Switch to ${theme === "dark" ? "light" : "dark"} mode`;

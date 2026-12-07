@@ -18,6 +18,7 @@ import {
 } from "@/lib/admin/flags";
 import { isAiEnabled } from "@/lib/ai/safety-policy";
 import { isUiV2Enabled } from "@/lib/ui-v2";
+import { isUiChatEnabled } from "@/lib/ui-chat";
 import { AgentChat } from "@/components/v2/agent-chat";
 import { resolveOrganizationForUser } from "@/lib/org/membership";
 import { normalizePlatform } from "@/lib/platform";
@@ -104,6 +105,7 @@ export default async function AssistantPage({
             autoStart={autoStart}
             answerEngineAvailable={answerEngineAvailable}
             chatAvailable={isAssistantChatEnabled() && isAiEnabled().enabled}
+            chatUi={isUiChatEnabled()}
           />
         ) : (
           <AiAssistant {...flags} />

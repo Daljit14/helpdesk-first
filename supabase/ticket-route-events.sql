@@ -32,3 +32,5 @@ create policy "Organization members read ticket route events"
 
 -- Rollback (drops routing history; review before running):
 -- drop table if exists public.ticket_route_events;
+
+do $$ begin if to_regprocedure('public.app_sql_ledger_record(text,text)') is not null then perform public.app_sql_ledger_record('ticket-route-events.sql', 'sha256:b29056f8f8cf6370a9b504544e241f54d45d25ab40fc8de21ae393790e20971f'); end if; end $$; -- sql-ledger:self

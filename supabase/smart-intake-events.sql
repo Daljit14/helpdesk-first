@@ -21,3 +21,5 @@ alter table public.ticket_system_events
 -- alter table public.ticket_system_events
 --   drop constraint if exists ticket_system_events_event_type_check;
 -- then re-add the list from wave-1-2-remediation.sql.
+
+do $$ begin if to_regprocedure('public.app_sql_ledger_record(text,text)') is not null then perform public.app_sql_ledger_record('smart-intake-events.sql', 'sha256:9320f0eb0586d65bfe345c839f24ca77142cce7d17d8615e9e12093df6f2bab0'); end if; end $$; -- sql-ledger:self

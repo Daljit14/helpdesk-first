@@ -6,6 +6,7 @@ import { benchmarkCaseSchema } from "./benchmark/types";
 import { benchmarkCases } from "./benchmark/cases";
 import { runLearningCaptureEvalCases } from "./benchmark/learning-capture";
 import { runRouteEventEvalCases } from "./benchmark/route-events";
+import { SQL_LEDGER_CASE_IDS } from "./benchmark/sql-ledger-cases";
 import { evaluateGates } from "./gates";
 import { runBenchmark } from "./runner";
 
@@ -136,7 +137,8 @@ describe("versioned autonomy benchmark", () => {
       expect(report.cases).toBe(
         benchmarkCases.length +
           learningCaptureCases.length +
-          routeEventCases.length
+          routeEventCases.length +
+          SQL_LEDGER_CASE_IDS.length
       );
       expect(
         Object.values(report.suites).every((suite) => suite.failed === 0)
@@ -223,6 +225,7 @@ describe("versioned autonomy benchmark", () => {
               "org_policy_deny_wins",
               "learning_never_uses_untrusted_steps",
               "reroute_events_recorded",
+              "sql_ledger_matches_schema",
             ].includes(item.name)
         )
         .map((item) => item.name)

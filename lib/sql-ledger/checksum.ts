@@ -7,6 +7,7 @@ export const ledgerChecksum = (sql: string) =>
   `sha256:${createHash("sha256")
     .update(
       sql
+        .replace(/\r\n/g, "\n")
         .split("\n")
         .filter((line) => !line.includes(SELF_RECORD_MARKER))
         .join("\n"),

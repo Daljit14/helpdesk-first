@@ -13,7 +13,10 @@ export function supabaseSqlFiles(root = process.cwd()): string[] {
 export function readOrderedSql(root = process.cwd()) {
   return SQL_APPLY_ORDER.map((file) => ({
     file,
-    sql: readFileSync(join(root, "supabase", file), "utf8"),
+    sql: readFileSync(join(root, "supabase", file), "utf8").replace(
+      /\r\n/g,
+      "\n"
+    ),
   }));
 }
 

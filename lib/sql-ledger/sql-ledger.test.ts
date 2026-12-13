@@ -97,6 +97,27 @@ describe("buildLedgerManifest", () => {
     expect(found).not.toContain("column:events.constraint");
   });
 
+  test("probes search_path pins, revoked grants and policy roles", () => {
+    const found = keys(`
+      alter function public.guard() set search_path = '';
+      revoke execute on function public.rpc(uuid, text)
+        from public, anon, authenticated;
+      grant execute on function public.rpc(uuid, text) to authenticated;
+      alter policy "Members read" on public.items to authenticated;
+    `);
+    expect(found).toEqual(
+      expect.arrayContaining([
+        "function_config:guard()",
+        "privilege:rpc(uuid,text):anon:revoked",
+        "privilege:rpc(uuid,text):authenticated:granted",
+        "policy_roles:items:Members read",
+      ])
+    );
+    expect(found).not.toContain(
+      "privilege:rpc(uuid,text):authenticated:revoked"
+    );
+  });
+
   test("ignores objects that only appear in comments", () => {
     expect(keys("-- create table public.ghost (id int);\nselect 1;")).toEqual(
       []

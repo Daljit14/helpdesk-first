@@ -210,7 +210,8 @@ grant execute on function public.expire_device_jobs_for_device(uuid, uuid, uuid,
   to service_role;
 
 create or replace function public.device_jobs_terminal_immutable()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql
+set search_path = '' as $$
 begin
   if old.status in ('succeeded','failed','shadowed','unsupported','expired','cancelled')
     then raise exception 'terminal device jobs are immutable'; end if;

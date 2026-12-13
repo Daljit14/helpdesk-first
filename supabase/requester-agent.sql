@@ -90,7 +90,8 @@ grant select on public.agent_sessions, public.agent_steps to authenticated;
 grant all on public.agent_sessions, public.agent_steps to service_role;
 
 create or replace function public.agent_steps_immutable()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql
+set search_path = '' as $$
 begin
   raise exception 'agent steps are append-only';
 end $$;
@@ -100,7 +101,8 @@ before update or delete on public.agent_steps
 for each row execute function public.agent_steps_immutable();
 
 create or replace function public.agent_sessions_terminal_immutable()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql
+set search_path = '' as $$
 begin
   if old.status in ('resolved','escalated','abandoned','halted') then
     raise exception 'terminal agent sessions are immutable';

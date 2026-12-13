@@ -21,7 +21,8 @@ create policy record_exclusions_service on public.record_exclusions
   for all to service_role using (true) with check (true);
 
 create or replace function public.record_exclusions_append_only()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql
+set search_path = '' as $$
 begin
   raise exception 'record_exclusions is append-only';
 end $$;

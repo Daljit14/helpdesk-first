@@ -28,6 +28,7 @@ create index if not exists tickets_org_ai_attempted_idx
 create or replace function public.tickets_track_resolution()
 returns trigger
 language plpgsql
+set search_path = ''
 as $$
 begin
   if new.escalated and not old.escalated then
@@ -67,6 +68,7 @@ create trigger tickets_track_resolution_trigger
 create or replace function public.tickets_guard_resolution_columns()
 returns trigger
 language plpgsql
+set search_path = ''
 as $$
 begin
   if current_user = 'authenticated'

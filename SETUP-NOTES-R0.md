@@ -10,7 +10,7 @@ behaviour, and no feature flags are added.
 - `lib/sql-ledger/` — parses every SQL file into catalog probes (tables,
   columns, RLS, policies, functions and their bodies, triggers, indexes,
   constraints, check-constraint values, storage buckets) and scores them.
-- `lib/sql-ledger/order.ts` — the canonical apply order of all 62 files.
+- `lib/sql-ledger/order.ts` — the canonical apply order of every file.
   New files must be appended here; the gate fails otherwise.
 - `scripts/sql-ledger.ts` — `npm run sql-ledger -- <command>`:
   - `status [--json] [--backfill]` — runs the detection SELECT and prints

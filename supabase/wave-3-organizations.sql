@@ -154,7 +154,7 @@ create or replace function public.accept_invitation(raw_token text)
 returns uuid
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   current_email text := lower(auth.jwt() ->> 'email');

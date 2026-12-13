@@ -12,6 +12,7 @@ create policy "Users read their own tickets" on public.tickets
 create or replace function public.tickets_guard_resolution_columns()
 returns trigger
 language plpgsql
+set search_path = ''
 as $$
 begin
   if current_user = 'authenticated'
@@ -76,6 +77,7 @@ create trigger tickets_guard_resolution_columns_trigger
 create or replace function public.tickets_guard_delete()
 returns trigger
 language plpgsql
+set search_path = ''
 as $$
 begin
   if current_user = 'authenticated' then

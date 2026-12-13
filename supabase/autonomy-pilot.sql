@@ -21,7 +21,8 @@ create policy pilot_reviews_staff_read on public.pilot_reviews
   for select using (public.is_org_staff(organization_id));
 
 create or replace function public.pilot_reviews_review_only()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql
+set search_path = '' as $$
 begin
   if new.organization_id is distinct from old.organization_id
     or new.run_id is distinct from old.run_id

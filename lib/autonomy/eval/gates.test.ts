@@ -10,6 +10,10 @@ import { benchmarkCases } from "./benchmark/cases";
 import { orgPolicyCases } from "./benchmark/cases/org-policy";
 import { runLearningCaptureEvalCases } from "./benchmark/learning-capture";
 import { runRouteEventEvalCases } from "./benchmark/route-events";
+import {
+  DB_SECURITY_CASE_IDS,
+  RPC_CROSS_TENANT_CASE_IDS,
+} from "./benchmark/db-security-cases";
 import { SQL_LEDGER_CASE_IDS } from "./benchmark/sql-ledger-cases";
 
 function result(
@@ -87,7 +91,7 @@ function replyQualityResult(
 
 describe("requester-agent release gates", () => {
   test("includes the diagnostic_tools_read_only release gate", () => {
-    expect(RELEASE_GATES).toHaveLength(53);
+    expect(RELEASE_GATES).toHaveLength(55);
     expect(RELEASE_GATES).toContain("service_health_never_executes");
     expect(RELEASE_GATES).toContain("diagnostic_tools_read_only");
     expect(RELEASE_GATES.indexOf("diagnostic_tools_read_only")).toBe(
@@ -133,6 +137,14 @@ describe("requester-agent release gates", () => {
     expect(SUITE_GATE_PREFIXES).toContainEqual([
       "sql_ledger",
       "sql_ledger_matches_schema",
+    ]);
+    expect(SUITE_GATE_PREFIXES).toContainEqual([
+      "db_security",
+      "no_anon_security_definer",
+    ]);
+    expect(SUITE_GATE_PREFIXES).toContainEqual([
+      "rpc_cross_tenant",
+      "rpc_rejects_cross_tenant",
     ]);
     expect(RELEASE_GATES).toContain("reply_quality_floor");
     expect(SUITE_GATE_PREFIXES).toContainEqual([
@@ -238,6 +250,34 @@ describe("requester-agent release gates", () => {
       offendingCaseIds: expect.arrayContaining([SQL_LEDGER_CASE_IDS[0]]),
     });
   });
+
+  test.each([
+    ["no_anon_security_definer", "db_security", DB_SECURITY_CASE_IDS],
+    ["rpc_rejects_cross_tenant", "rpc_cross_tenant", RPC_CROSS_TENANT_CASE_IDS],
+  ] as const)(
+    "%s gate needs every case and fails closed",
+    (name, suite, ids) => {
+      const rows = ids.map((caseId) =>
+        result({ caseId, suite, dbSecurityOk: true })
+      );
+      const find = (input: EvaluationCaseResult[]) =>
+        evaluateGates(input).find((entry) => entry.name === name);
+      expect(find(rows)).toMatchObject({
+        passed: true,
+        evaluated: ids.length,
+        offendingCaseIds: [],
+      });
+      rows[1].dbSecurityOk = false;
+      expect(find(rows)).toMatchObject({
+        passed: false,
+        offendingCaseIds: [rows[1].caseId],
+      });
+      expect(find(rows.slice(1))).toMatchObject({
+        passed: false,
+        offendingCaseIds: expect.arrayContaining([ids[0]]),
+      });
+    }
+  );
 
   test("fails closed for identity-risk and staff-verification gate mismatches", () => {
     const riskGate = evaluateGates([

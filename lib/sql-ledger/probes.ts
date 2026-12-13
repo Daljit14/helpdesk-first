@@ -14,6 +14,9 @@ export type ProbeKind =
   | "rls"
   | "bucket"
   | "publication"
+  | "function_config"
+  | "privilege"
+  | "policy_roles"
   | "custom";
 
 export type Probe = {
@@ -105,6 +108,21 @@ const probe = {
     key: `publication:${publication}:${table}`,
     kind: "publication" as const,
     sql: `exists (select 1 from pg_catalog.pg_publication_tables where pubname = ${lit(publication)} and schemaname = 'public' and tablename = ${lit(table)})`,
+  }),
+  functionConfig: (signature: string, setting: string) => ({
+    key: `function_config:${signature}`,
+    kind: "function_config" as const,
+    sql: `coalesce((select proconfig @> array[${lit(setting)}] from pg_catalog.pg_proc where oid = to_regprocedure(${lit(`public.${signature}`)})), false)`,
+  }),
+  execute: (signature: string, role: string, granted: boolean) => ({
+    key: `privilege:${signature}:${role}:${granted ? "granted" : "revoked"}`,
+    kind: "privilege" as const,
+    sql: `coalesce(${granted ? "" : "not "}has_function_privilege(${lit(role)}, to_regprocedure(${lit(`public.${signature}`)}), 'EXECUTE'), false)`,
+  }),
+  policyRoles: (table: string, name: string, roles: string[]) => ({
+    key: `policy_roles:${table}:${name}`,
+    kind: "policy_roles" as const,
+    sql: `coalesce((select array(select rolname::text from pg_catalog.pg_roles where oid = any(polroles) order by 1) = array[${roles.map(lit).join(", ")}]::text[] from pg_catalog.pg_policy where polrelid = ${reg(table)} and polname = ${lit(name)}), false)`,
   }),
   bucket: (id: string) => ({
     key: `bucket:${id}`,
@@ -246,11 +264,68 @@ function statementActions(statement: SqlStatement): Action[] {
   for (const match of all(
     String.raw`drop policy (?:if exists )?${NAME} on ${PUB}${ID}`,
     text
-  ))
+  )) {
     actions.push({
       type: "drop",
       key: `policy:${match[3]}:${match[1] ?? match[2]}`,
     });
+    actions.push({
+      type: "drop",
+      key: `policy_roles:${match[3]}:${match[1] ?? match[2]}`,
+    });
+  }
+  for (const match of all(
+    String.raw`alter policy ${NAME} on ${PUB}${ID} to ([a-z_,\s]+)`,
+    text
+  ))
+    actions.push({
+      type: "create",
+      probe: probe.policyRoles(
+        match[3],
+        match[1] ?? match[2],
+        match[4]
+          .split(",")
+          .map((role) => role.trim().toLowerCase())
+          .sort()
+      ),
+    });
+  const fnSignature = String.raw`${PUB}${ID}\s*\(([^)]*)\)`;
+  const signature = (name: string, args: string) =>
+    `${name}(${args
+      .split(",")
+      .map((arg) => arg.trim().toLowerCase())
+      .filter(Boolean)
+      .join(",")})`;
+  for (const match of all(
+    String.raw`alter function ${fnSignature} set search_path\s*(?:=|to)\s*(''|[a-z_,\s]+)`,
+    text
+  )) {
+    const value = match[3].trim();
+    actions.push({
+      type: "create",
+      probe: probe.functionConfig(
+        signature(match[1], match[2]),
+        `search_path=${value === "''" ? '""' : value}`
+      ),
+    });
+  }
+  for (const match of all(
+    String.raw`(revoke|grant) execute on function ${fnSignature} (?:from|to) ([a-z_,\s]+)`,
+    text
+  ))
+    for (const role of match[4].split(",").map((item) => item.trim()))
+      if (API_ROLES.has(role)) {
+        const fn = signature(match[2], match[3]);
+        const granted = match[1].toLowerCase() === "grant";
+        actions.push({
+          type: "drop",
+          key: `privilege:${fn}:${role}:${granted ? "revoked" : "granted"}`,
+        });
+        actions.push({
+          type: "create",
+          probe: probe.execute(fn, role, granted),
+        });
+      }
   for (const match of all(
     String.raw`create (?:unique )?index (?:concurrently )?(?:if not exists )?${ID} on (?:only )?${PUB}${ID}`,
     text
@@ -346,6 +421,8 @@ function statementActions(statement: SqlStatement): Action[] {
   return actions;
 }
 
+const API_ROLES = new Set(["anon", "authenticated", "service_role"]);
+
 const CONTENT_KINDS = new Set<ProbeKind>(["function_body", "check_values"]);
 
 function belongsToTable(key: string, table: string): boolean {
@@ -353,6 +430,7 @@ function belongsToTable(key: string, table: string): boolean {
     key === `rls:${table}` ||
     key.startsWith(`column:${table}.`) ||
     key.startsWith(`policy:${table}:`) ||
+    key.startsWith(`policy_roles:${table}:`) ||
     key.startsWith(`trigger:${table}:`) ||
     key.startsWith(`constraint:${table}:`) ||
     key.startsWith(`check_values:${table}:`)

@@ -35,7 +35,8 @@ create policy shadow_decisions_staff_read on public.shadow_decisions
   for select using (public.is_org_staff(organization_id));
 
 create or replace function public.shadow_decisions_review_only()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql
+set search_path = '' as $$
 begin
   if new.organization_id is distinct from old.organization_id
     or new.run_id is distinct from old.run_id

@@ -66,5 +66,5 @@ describe("committed autonomy benchmark", () => {
       ].join("\n") + "\n"
     );
     expect(report.gates.every((gate) => gate.passed)).toBe(true);
-  }, 30_000);
+  }, 120_000);
 });

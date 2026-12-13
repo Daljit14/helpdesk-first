@@ -59,7 +59,8 @@ alter table public.organization_policies
   add column if not exists timezone text not null default 'America/New_York';
 
 create or replace function public.tickets_track_lifecycle()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql
+set search_path = '' as $$
 declare
   targets jsonb;
   resolution_minutes integer;

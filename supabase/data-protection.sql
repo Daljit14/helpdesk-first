@@ -41,6 +41,7 @@ create policy data_protection_backfill_service_role
 create or replace function public.guard_organization_key_updates()
 returns trigger
 language plpgsql
+set search_path = ''
 as $$
 begin
   if new.organization_id <> old.organization_id

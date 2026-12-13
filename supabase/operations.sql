@@ -20,6 +20,7 @@ alter table public.tickets
 create or replace function public.tickets_track_lifecycle()
 returns trigger
 language plpgsql
+set search_path = ''
 as $$
 begin
   new.updated_at := now();

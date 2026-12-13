@@ -70,7 +70,8 @@ grant all on table public.research_cache, public.research_queries, public.resear
   to service_role;
 
 create or replace function public.research_queries_immutable()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql
+set search_path = '' as $$
 begin
   raise exception 'research queries are append-only';
 end $$;
@@ -81,7 +82,8 @@ before update or delete on public.research_queries
 for each row execute function public.research_queries_immutable();
 
 create or replace function public.research_sources_immutable()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql
+set search_path = '' as $$
 begin
   raise exception 'research sources are append-only';
 end $$;

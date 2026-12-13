@@ -22,6 +22,7 @@ alter table public.tickets
 create or replace function public.tickets_guard_resolution_columns()
 returns trigger
 language plpgsql
+set search_path = ''
 as $$
 begin
   if current_user = 'authenticated'

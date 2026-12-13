@@ -152,6 +152,7 @@ create policy "Organization members read attachment events"
 create or replace function public.attachment_events_immutable()
 returns trigger
 language plpgsql
+set search_path = ''
 as $$
 begin
   raise exception 'attachment_events are immutable';

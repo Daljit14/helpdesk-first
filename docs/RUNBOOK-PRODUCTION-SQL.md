@@ -51,7 +51,7 @@ Do not continue until one of these is true and written in the change log.
   supabase db dump --db-url "$SUPABASE_DB_URL" -f backup/roles.sql --role-only
   supabase db dump --db-url "$SUPABASE_DB_URL" -f backup/schema.sql
   supabase db dump --db-url "$SUPABASE_DB_URL" -f backup/data.sql --use-copy --data-only
-  ls -lh backup && grep -c '^COPY public\.' backup/data.sql
+  ls -lh backup && grep -cE '^COPY "?public"?\.' backup/data.sql
   ```
 
   The three files must be non-empty and `data.sql` must contain `COPY`

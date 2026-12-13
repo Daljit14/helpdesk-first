@@ -108,11 +108,14 @@ describe("buildLedgerManifest", () => {
     expect(found).toEqual(
       expect.arrayContaining([
         "function_config:guard()",
-        "privilege:rpc(uuid,text):anon",
+        "privilege:rpc(uuid,text):anon:revoked",
+        "privilege:rpc(uuid,text):authenticated:granted",
         "policy_roles:items:Members read",
       ])
     );
-    expect(found).not.toContain("privilege:rpc(uuid,text):authenticated");
+    expect(found).not.toContain(
+      "privilege:rpc(uuid,text):authenticated:revoked"
+    );
   });
 
   test("ignores objects that only appear in comments", () => {

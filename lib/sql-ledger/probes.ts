@@ -114,10 +114,10 @@ const probe = {
     kind: "function_config" as const,
     sql: `coalesce((select proconfig @> array[${lit(setting)}] from pg_catalog.pg_proc where oid = to_regprocedure(${lit(`public.${signature}`)})), false)`,
   }),
-  revoked: (signature: string, role: string) => ({
-    key: `privilege:${signature}:${role}`,
+  execute: (signature: string, role: string, granted: boolean) => ({
+    key: `privilege:${signature}:${role}:${granted ? "granted" : "revoked"}`,
     kind: "privilege" as const,
-    sql: `coalesce(not has_function_privilege(${lit(role)}, to_regprocedure(${lit(`public.${signature}`)}), 'EXECUTE'), false)`,
+    sql: `coalesce(${granted ? "" : "not "}has_function_privilege(${lit(role)}, to_regprocedure(${lit(`public.${signature}`)}), 'EXECUTE'), false)`,
   }),
   policyRoles: (table: string, name: string, roles: string[]) => ({
     key: `policy_roles:${table}:${name}`,
@@ -314,11 +314,17 @@ function statementActions(statement: SqlStatement): Action[] {
     text
   ))
     for (const role of match[4].split(",").map((item) => item.trim()))
-      if (role === "anon" || role === "authenticated") {
+      if (API_ROLES.has(role)) {
         const fn = signature(match[2], match[3]);
-        if (match[1].toLowerCase() === "revoke")
-          actions.push({ type: "create", probe: probe.revoked(fn, role) });
-        else actions.push({ type: "drop", key: `privilege:${fn}:${role}` });
+        const granted = match[1].toLowerCase() === "grant";
+        actions.push({
+          type: "drop",
+          key: `privilege:${fn}:${role}:${granted ? "revoked" : "granted"}`,
+        });
+        actions.push({
+          type: "create",
+          probe: probe.execute(fn, role, granted),
+        });
       }
   for (const match of all(
     String.raw`create (?:unique )?index (?:concurrently )?(?:if not exists )?${ID} on (?:only )?${PUB}${ID}`,
@@ -414,6 +420,8 @@ function statementActions(statement: SqlStatement): Action[] {
   }
   return actions;
 }
+
+const API_ROLES = new Set(["anon", "authenticated", "service_role"]);
 
 const CONTENT_KINDS = new Set<ProbeKind>(["function_body", "check_values"]);
 

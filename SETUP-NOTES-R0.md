@@ -52,7 +52,7 @@ SUPABASE_ACCESS_TOKEN=... SUPABASE_PROJECT_REF=kpgkggvjtpsugitfiihz \
   npm run sql-ledger -- status
 
 # Option B — no token: paste the query into the SQL editor
-npm run sql-ledger -- query > ledger-query.sql
+npm run -s sql-ledger -- query > ledger-query.sql
 # run it, export the result as JSON to rows.json, then:
 npm run sql-ledger -- evaluate rows.json
 ```

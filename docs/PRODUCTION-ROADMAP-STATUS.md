@@ -57,7 +57,7 @@ still be behind a default-off flag or waiting on unapplied SQL.
 | §8 Vendor privacy review, legal pages, pen test               | BLOCKED | BLOCKED | No legal pages in `app/`. R7.                                                                                                     |
 | §8 Database advisor findings                                  | —       | PARTIAL | R1: `supabase/db-security-hardening.sql`, gates `no_anon_security_definer`, `rpc_rejects_cross_tenant`. Not applied anywhere yet. |
 | §9 Alerts                                                     | PARTIAL | PARTIAL | Sentry (`next.config.ts`), dashboards; no alert routing. R8.                                                                      |
-| §9 Runbooks                                                   | MISSING | PARTIAL | `docs/PILOT-RUNBOOK.md`, `docs/DATA-PROTECTION.md`; no on-call, DR or production-SQL runbook. R3/R6/R8.                           |
+| §9 Runbooks                                                   | MISSING | PARTIAL | `docs/PILOT-RUNBOOK.md`, `docs/DATA-PROTECTION.md`, `docs/RUNBOOK-PRODUCTION-SQL.md` (R3); no on-call or DR runbook. R6/R8.       |
 | §9 Backups / restore drill                                    | BLOCKED | BLOCKED | Free plan has no automatic backups. R6 after plan upgrade.                                                                        |
 | §9 Load tests                                                 | MISSING | MISSING | None.                                                                                                                             |
 | §9 SQL migration history                                      | —       | PARTIAL | Hand-applied SQL, empty `supabase_migrations`. R0 adds the ledger (below).                                                        |
@@ -87,8 +87,10 @@ Expected production state (owner's 2026-12-08 audit; confirm with the ledger):
 | 63   | `db-security-hardening.sql`                              | Not applied (new in R1)                   |
 
 Still to run, in order: `sql-ledger.sql`, `ticket-route-events.sql`,
-`smart-intake-events.sql`, `db-security-hardening.sql`. R3 applies them to staging first and ships the
-production runbook.
+`smart-intake-events.sql`, `db-security-hardening.sql`. Apply them with
+`docs/RUNBOOK-PRODUCTION-SQL.md` (R3): staging first, backup confirmed, one
+file at a time, `npm run sql-ledger -- verify` after each. See
+`SETUP-NOTES-R3.md`.
 
 ## Database security hardening (R1)
 

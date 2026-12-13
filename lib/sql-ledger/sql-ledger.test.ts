@@ -10,9 +10,11 @@ import {
 import {
   assertReadOnlyQuery,
   buildDetectionQuery,
+  buildVerificationQuery,
   evaluateLedger,
 } from "./detect";
 import { splitSqlStatements } from "./parse";
+import { createSupabaseStubDb } from "./pglite";
 import { buildLedgerManifest } from "./probes";
 
 const keys = (sql: string) =>
@@ -269,5 +271,29 @@ describe("self-record line", () => {
     expect(ledgerChecksum(stamped.replace("id int", "id bigint"))).not.toBe(
       readSelfRecord(stamped)?.checksum
     );
+  });
+
+  test("verification query reports one file as applied or missing", async () => {
+    const manifests = buildLedgerManifest([
+      { file: "a.sql", sql: "create table public.items (id int, kind text);" },
+    ]);
+    const check = buildVerificationQuery(manifests, "a.sql");
+    assertReadOnlyQuery(check);
+    expect(() => buildVerificationQuery(manifests, "b.sql")).toThrow();
+    const { db } = await createSupabaseStubDb();
+    try {
+      const row = async () => (await db.query(check)).rows[0];
+      expect(await row()).toMatchObject({ applied: false, missing: 3 });
+      await db.exec("create table public.items (id int);");
+      expect(await row()).toMatchObject({
+        applied: false,
+        missing: 1,
+        missing_keys: "column:items.kind",
+      });
+      await db.exec("alter table public.items add column kind text;");
+      expect(await row()).toMatchObject({ applied: true, missing: 0 });
+    } finally {
+      await db.close();
+    }
   });
 });

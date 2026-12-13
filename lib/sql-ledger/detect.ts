@@ -28,6 +28,25 @@ export function buildDetectionQuery(manifests: FileManifest[]): string {
   return rows.join("\nunion all\n");
 }
 
+/**
+ * One-row, read-only check that a single file is applied:
+ * (file, applied, missing, missing_keys). Used per file by the
+ * production SQL runbook.
+ */
+export function buildVerificationQuery(
+  manifests: FileManifest[],
+  file: string
+): string {
+  const manifest = manifests.find((entry) => entry.file === file);
+  if (!manifest) throw new Error(`${file} is not in the SQL apply order.`);
+  return [
+    `select ${quote(file)} as file, coalesce(bool_and(ok), false) as applied,`,
+    "  (count(*) filter (where not ok))::int as missing,",
+    "  string_agg(key, ', ') filter (where not ok) as missing_keys",
+    `from (${buildDetectionQuery([manifest])}) as probes`,
+  ].join("\n");
+}
+
 const quote = (value: string) => `'${value.replaceAll("'", "''")}'`;
 
 export function evaluateLedger(

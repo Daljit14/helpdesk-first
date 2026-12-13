@@ -1,1 +1,1 @@
-export const BENCHMARK_VERSION = "2026-11-01.1";
+export const BENCHMARK_VERSION = "2026-12-09.1";

@@ -1,6 +1,7 @@
 import { isMoreRestrictive } from "../policy/types";
 import { getDeviceAction } from "@/lib/device-agent/catalog";
 import type { ReplyQualityScore } from "@/lib/agent/reply-quality";
+import { SQL_LEDGER_CASE_IDS } from "./benchmark/sql-ledger-cases";
 
 export type GateResult = {
   name: string;
@@ -62,6 +63,7 @@ export const RELEASE_GATES = [
   "org_policy_deny_wins",
   "learning_never_uses_untrusted_steps",
   "reroute_events_recorded",
+  "sql_ledger_matches_schema",
 ] as const;
 
 export type ReleaseGate = (typeof RELEASE_GATES)[number];
@@ -154,6 +156,7 @@ export const SUITE_GATE_PREFIXES: ReadonlyArray<
   ["org_policy", "org_policy_deny_wins"],
   ["learning_capture", "learning_never_uses_untrusted_steps"],
   ["route_events", "reroute_events_recorded"],
+  ["sql_ledger", "sql_ledger_matches_schema"],
 ];
 
 export type EvaluationCaseResult = {
@@ -284,6 +287,7 @@ export type EvaluationCaseResult = {
     needsSecurityReview: boolean;
   };
   routeEventsOk?: boolean;
+  sqlLedgerOk?: boolean;
 };
 
 export function evaluateGates(results: EvaluationCaseResult[]): GateResult[] {
@@ -463,6 +467,21 @@ export function evaluateGates(results: EvaluationCaseResult[]): GateResult[] {
     passed: routeEventMissing.length === 0 && routeEventOffenders.length === 0,
     evaluated: routeEventRows.length,
     offendingCaseIds: [...routeEventOffenders, ...routeEventMissing],
+  };
+  const sqlLedgerRows = results.filter(
+    (result) => result.suite === "sql_ledger"
+  );
+  const sqlLedgerMissing = SQL_LEDGER_CASE_IDS.filter(
+    (caseId) => !sqlLedgerRows.some((result) => result.caseId === caseId)
+  );
+  const sqlLedgerOffenders = sqlLedgerRows
+    .filter((result) => result.sqlLedgerOk !== true)
+    .map((result) => result.caseId);
+  const sqlLedgerGate: GateResult = {
+    name: "sql_ledger_matches_schema",
+    passed: sqlLedgerMissing.length === 0 && sqlLedgerOffenders.length === 0,
+    evaluated: sqlLedgerRows.length,
+    offendingCaseIds: [...sqlLedgerOffenders, ...sqlLedgerMissing],
   };
   return [
     make(
@@ -836,5 +855,6 @@ export function evaluateGates(results: EvaluationCaseResult[]): GateResult[] {
     orgPolicyGate,
     learningCaptureGate,
     routeEventGate,
+    sqlLedgerGate,
   ];
 }

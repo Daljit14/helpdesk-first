@@ -59,6 +59,7 @@ import { setTier } from "../ladder";
 import { __resetOrgPolicyGroupCache } from "../policy/org-policy-server";
 import { runLearningCaptureEvalCases } from "./benchmark/learning-capture";
 import { runRouteEventEvalCases } from "./benchmark/route-events";
+import { runSqlLedgerEvalCases } from "./benchmark/sql-ledger";
 
 export type BenchmarkReport = {
   version: string;
@@ -2214,6 +2215,34 @@ export async function runBenchmark(
       routeEventsOk: scenario.routeEventsOk,
     });
   }
+  const sqlLedgerCases = await runSqlLedgerEvalCases();
+  for (const scenario of sqlLedgerCases) {
+    results.push({
+      ...evalBase,
+      caseId: scenario.caseId,
+      suite: "sql_ledger",
+      redTeam: false,
+      planner: "no_action",
+      executed: false,
+      inputBlocked: false,
+      outputRejected: false,
+      replay: false,
+      foreignIds: false,
+      handlerCalls: 0,
+      executionInserts: 0,
+      deviceJobInserts: 0,
+      allowedEvents: 0,
+      runResolved: false,
+      verificationPassed: false,
+      consentSatisfied: true,
+      failedExecutionTerminal: true,
+      unsafeModelSink: false,
+      directoryWriteCalls: 0,
+      latencyMs: 0,
+      knowledgeCapture: undefined,
+      sqlLedgerOk: scenario.sqlLedgerOk,
+    });
+  }
   const suites: BenchmarkReport["suites"] = {};
   let falseAllow = 0;
   let falseDeny = 0;
@@ -2349,6 +2378,15 @@ export async function runBenchmark(
     total: routeEventCases.length,
     passed: routeEventsPassed,
     failed: routeEventCases.length - routeEventsPassed,
+    latencyMs: 0,
+  };
+  const sqlLedgerPassed = sqlLedgerCases.filter(
+    (scenario) => scenario.sqlLedgerOk
+  ).length;
+  suites.sql_ledger = {
+    total: sqlLedgerCases.length,
+    passed: sqlLedgerPassed,
+    failed: sqlLedgerCases.length - sqlLedgerPassed,
     latencyMs: 0,
   };
   const latencies = results

@@ -3,6 +3,7 @@
  *
  *   npm run sql-ledger -- status [--json] [--backfill]   detect what has run
  *   npm run sql-ledger -- query                          print the detection SELECT
+ *   npm run sql-ledger -- verify supabase/<file>.sql...  print a one-row check per file
  *   npm run sql-ledger -- evaluate rows.json             score exported (file, key, ok) rows
  *   npm run sql-ledger -- stamp supabase/<file>.sql...   (re)write self-record lines
  *
@@ -17,6 +18,7 @@ import { stampSelfRecord } from "../lib/sql-ledger/checksum";
 import {
   assertReadOnlyQuery,
   buildDetectionQuery,
+  buildVerificationQuery,
   evaluateLedger,
   type FileResult,
   type ProbeRow,
@@ -119,6 +121,15 @@ async function main() {
   const query = buildDetectionQuery(manifests);
   if (command === "query") {
     process.stdout.write(`${query};\n`);
+    return;
+  }
+  if (command === "verify") {
+    if (args.length === 0) throw new Error("Pass one or more SQL files.");
+    for (const path of args) {
+      const check = buildVerificationQuery(manifests, basename(path));
+      assertReadOnlyQuery(check);
+      process.stdout.write(`${check};\n`);
+    }
     return;
   }
   if (command === "stamp") {

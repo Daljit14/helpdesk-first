@@ -63,9 +63,10 @@ Do not continue until one of these is true and written in the change log.
   attachments:
 
   ```bash
-  supabase link --project-ref <ref>
+  # Supabase CLI v3+: storage commands target the local stack unless --remote is set.
+  supabase login
   for b in ticket-attachments ticket-attachments-private ticket-attachments-quarantine; do
-    supabase storage cp -r --experimental "ss:///$b" "backup/storage/$b"
+    supabase storage cp -r --experimental --remote=<ref> "ss:///$b" "backup/storage/$b"
   done
   ```
 
@@ -133,8 +134,8 @@ When every file is done:
 - **Anything worse:** restore the step 2 backup (Pro: Database → Backups →
   Restore; Free: `psql` the `roles.sql`, `schema.sql` and `data.sql` dumps
   into a fresh project per Supabase's "Backup and restore using the CLI"
-  guide, copy `backup/storage/*` back into the same buckets with
-  `supabase storage cp -r --experimental`, then repoint the app's
+  guide, copy each `backup/storage/<bucket>` back with
+  `supabase storage cp -r --experimental --remote=<new-ref> backup/storage/<bucket> ss:///<bucket>`, then repoint the app's
   environment variables). None of the pending files touch Storage, so a
   per-file rollback leaves attachments alone.
 

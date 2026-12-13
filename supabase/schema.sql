@@ -69,6 +69,7 @@ create or replace function public.recalc_guide_rating_totals()
 returns trigger
 language plpgsql
 security definer
+set search_path = ''
 as $$
 begin
   insert into public.guide_rating_totals (issue_id, up_count, down_count)

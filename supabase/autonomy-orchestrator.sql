@@ -187,7 +187,8 @@ create index if not exists ai_kill_switches_organization_idx
   on public.ai_kill_switches(organization_id);
 
 create or replace function public.autonomy_rows_immutable()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql
+set search_path = '' as $$
 begin
   raise exception 'autonomy audit rows are immutable';
 end;
@@ -216,7 +217,8 @@ begin
 end $$;
 
 create or replace function public.autonomy_runs_guard()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql
+set search_path = '' as $$
 begin
   if current_user = 'authenticated'
     and coalesce(current_setting('helpdesk.resolution_rpc', true), '') <> 'on' then
@@ -237,7 +239,8 @@ before insert or update or delete on public.resolution_steps
 for each row execute function public.autonomy_runs_guard();
 
 create or replace function public.resolution_runs_guard_transition()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql
+set search_path = '' as $$
 begin
   if old.status = 'executing' and new.status = 'resolved' then
     raise exception 'executing runs must be verified before resolved';

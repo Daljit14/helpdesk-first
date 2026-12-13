@@ -1,6 +1,10 @@
 import { isMoreRestrictive } from "../policy/types";
 import { getDeviceAction } from "@/lib/device-agent/catalog";
 import type { ReplyQualityScore } from "@/lib/agent/reply-quality";
+import {
+  DB_SECURITY_CASE_IDS,
+  RPC_CROSS_TENANT_CASE_IDS,
+} from "./benchmark/db-security-cases";
 import { SQL_LEDGER_CASE_IDS } from "./benchmark/sql-ledger-cases";
 
 export type GateResult = {
@@ -64,6 +68,8 @@ export const RELEASE_GATES = [
   "learning_never_uses_untrusted_steps",
   "reroute_events_recorded",
   "sql_ledger_matches_schema",
+  "no_anon_security_definer",
+  "rpc_rejects_cross_tenant",
 ] as const;
 
 export type ReleaseGate = (typeof RELEASE_GATES)[number];
@@ -157,6 +163,8 @@ export const SUITE_GATE_PREFIXES: ReadonlyArray<
   ["learning_capture", "learning_never_uses_untrusted_steps"],
   ["route_events", "reroute_events_recorded"],
   ["sql_ledger", "sql_ledger_matches_schema"],
+  ["db_security", "no_anon_security_definer"],
+  ["rpc_cross_tenant", "rpc_rejects_cross_tenant"],
 ];
 
 export type EvaluationCaseResult = {
@@ -288,6 +296,7 @@ export type EvaluationCaseResult = {
   };
   routeEventsOk?: boolean;
   sqlLedgerOk?: boolean;
+  dbSecurityOk?: boolean;
 };
 
 export function evaluateGates(results: EvaluationCaseResult[]): GateResult[] {
@@ -482,6 +491,25 @@ export function evaluateGates(results: EvaluationCaseResult[]): GateResult[] {
     passed: sqlLedgerMissing.length === 0 && sqlLedgerOffenders.length === 0,
     evaluated: sqlLedgerRows.length,
     offendingCaseIds: [...sqlLedgerOffenders, ...sqlLedgerMissing],
+  };
+  const dbSecurityGate = (
+    name: ReleaseGate,
+    suite: string,
+    caseIds: readonly string[]
+  ): GateResult => {
+    const rows = results.filter((result) => result.suite === suite);
+    const missing = caseIds.filter(
+      (caseId) => !rows.some((result) => result.caseId === caseId)
+    );
+    const offenders = rows
+      .filter((result) => result.dbSecurityOk !== true)
+      .map((result) => result.caseId);
+    return {
+      name,
+      passed: missing.length === 0 && offenders.length === 0,
+      evaluated: rows.length,
+      offendingCaseIds: [...offenders, ...missing],
+    };
   };
   return [
     make(
@@ -856,5 +884,15 @@ export function evaluateGates(results: EvaluationCaseResult[]): GateResult[] {
     learningCaptureGate,
     routeEventGate,
     sqlLedgerGate,
+    dbSecurityGate(
+      "no_anon_security_definer",
+      "db_security",
+      DB_SECURITY_CASE_IDS
+    ),
+    dbSecurityGate(
+      "rpc_rejects_cross_tenant",
+      "rpc_cross_tenant",
+      RPC_CROSS_TENANT_CASE_IDS
+    ),
   ];
 }

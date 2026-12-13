@@ -92,7 +92,8 @@ grant all on public.capability_autonomy_stats, public.capability_autonomy_outcom
   public.capability_autonomy_transitions to service_role;
 
 create or replace function public.capability_autonomy_outcomes_immutable()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql
+set search_path = '' as $$
 begin
   raise exception 'autonomy outcomes are append-only';
 end $$;
@@ -102,7 +103,8 @@ before update or delete on public.capability_autonomy_outcomes
 for each row execute function public.capability_autonomy_outcomes_immutable();
 
 create or replace function public.capability_autonomy_transitions_immutable()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql
+set search_path = '' as $$
 begin
   raise exception 'autonomy transitions are append-only';
 end $$;

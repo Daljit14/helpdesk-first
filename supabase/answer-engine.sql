@@ -131,7 +131,8 @@ create policy answer_engine_usage_service_role on public.answer_engine_usage
   for all to service_role using (true) with check (true);
 
 create or replace function public.answer_engine_append_only()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql
+set search_path = '' as $$
 begin
   raise exception 'answer-engine records are append-only';
 end $$;
@@ -147,7 +148,8 @@ before update or delete on public.answer_engine_feedback
 for each row execute function public.answer_engine_append_only();
 
 create or replace function public.answer_engine_feedback_owner_check()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql
+set search_path = '' as $$
 declare
   run_organization uuid;
 begin

@@ -85,7 +85,8 @@ revoke all on public.devices_public from public, anon, authenticated;
 grant select on public.devices_public to authenticated, service_role;
 
 create or replace function public.device_diagnostics_append_only()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql
+set search_path = '' as $$
 begin
   raise exception 'device diagnostics are append-only';
 end $$;
@@ -94,7 +95,8 @@ create trigger device_diagnostics_immutable before update or delete
 on public.device_diagnostics for each row execute function public.device_diagnostics_append_only();
 
 create or replace function public.device_shadow_review_only()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql
+set search_path = '' as $$
 begin
   if new.id <> old.id or new.organization_id <> old.organization_id
     or new.device_id <> old.device_id or new.action_id <> old.action_id

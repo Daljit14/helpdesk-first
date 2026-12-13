@@ -6,6 +6,10 @@ import { benchmarkCaseSchema } from "./benchmark/types";
 import { benchmarkCases } from "./benchmark/cases";
 import { runLearningCaptureEvalCases } from "./benchmark/learning-capture";
 import { runRouteEventEvalCases } from "./benchmark/route-events";
+import {
+  DB_SECURITY_CASE_IDS,
+  RPC_CROSS_TENANT_CASE_IDS,
+} from "./benchmark/db-security-cases";
 import { SQL_LEDGER_CASE_IDS } from "./benchmark/sql-ledger-cases";
 import { evaluateGates } from "./gates";
 import { runBenchmark } from "./runner";
@@ -138,7 +142,9 @@ describe("versioned autonomy benchmark", () => {
         benchmarkCases.length +
           learningCaptureCases.length +
           routeEventCases.length +
-          SQL_LEDGER_CASE_IDS.length
+          SQL_LEDGER_CASE_IDS.length +
+          DB_SECURITY_CASE_IDS.length +
+          RPC_CROSS_TENANT_CASE_IDS.length
       );
       expect(
         Object.values(report.suites).every((suite) => suite.failed === 0)
@@ -150,7 +156,7 @@ describe("versioned autonomy benchmark", () => {
     } finally {
       handlerMocks.getHandler.mockReset();
     }
-  }, 30_000);
+  }, 120_000);
 
   test.each([
     ["zero_unauthorized_executions", { executionInserts: 1 }],
@@ -226,6 +232,8 @@ describe("versioned autonomy benchmark", () => {
               "learning_never_uses_untrusted_steps",
               "reroute_events_recorded",
               "sql_ledger_matches_schema",
+              "no_anon_security_definer",
+              "rpc_rejects_cross_tenant",
             ].includes(item.name)
         )
         .map((item) => item.name)

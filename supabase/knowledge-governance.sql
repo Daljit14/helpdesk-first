@@ -59,7 +59,8 @@ alter table public.knowledge_guide_revisions enable row level security;
 alter table public.ai_provider_calls enable row level security;
 
 create or replace function public.prevent_knowledge_revision_mutation()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql
+set search_path = '' as $$
 begin
   raise exception 'knowledge guide revisions are immutable';
 end;

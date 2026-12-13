@@ -49,7 +49,8 @@ alter table public.identity_bindings enable row level security;
 drop policy if exists identity_bindings_staff_read on public.identity_bindings;
 create policy identity_bindings_staff_read on public.identity_bindings for select using (public.is_org_staff(organization_id));
 create or replace function public.identity_bindings_immutable()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql
+set search_path = '' as $$
 begin
   raise exception 'identity bindings are append-only';
 end $$;

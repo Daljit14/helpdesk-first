@@ -5,65 +5,65 @@ This table re-checks every row Part B marked MISSING, PARTIAL or BLOCKED
 against `main` at `14c5fd5`. **Done** means the code is on `main`; it may
 still be behind a default-off flag or waiting on unapplied SQL.
 
-| Part B row                                                    | Was     | Now     | Evidence on `main`                                                                                                               |
-| ------------------------------------------------------------- | ------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| 5.1 Sign in via verified identity                             | PARTIAL | PARTIAL | Email/password, Google, org domains (`wave-3-organizations.sql`), A0–A3 assurance (`lib/identity`, E1a). No org SSO.             |
-| 5.1 Device, OS, app, urgency                                  | PARTIAL | PARTIAL | Platform + priority + org environment profile (D5). Still no application/version field.                                          |
-| 5.1 Continue AI conversation inside the ticket                | PARTIAL | Done    | Ticket investigation turns (`supabase/investigation.sql`, `app/tickets/[ticketId]/page.tsx`).                                    |
-| 5.1 Cited, approved troubleshooting steps                     | MISSING | Done    | `supabase/knowledge-governance.sql`, `lib/answers/cite.ts`, gate `answer_claims_must_be_cited`.                                  |
-| 5.1 Export or request deletion of own data                    | MISSING | MISSING | No requester export/deletion. Planned in R7.                                                                                     |
-| 5.2 AI summary with citations                                 | PARTIAL | Done    | Citations shipped with knowledge governance (PR #29 merged).                                                                     |
-| 5.2 Audited settings for users, roles, policies, integrations | PARTIAL | PARTIAL | `app/admin/users`, `settings`, `connectors`, `organization` exist; no audited knowledge-integration settings.                    |
-| 5.4 Strict structured result incl. source/version ids         | PARTIAL | Done    | `lib/ai/validation.ts` + governance source/version ids (PR #29).                                                                 |
-| 5.4 Budget limit → handoff                                    | MISSING | Done    | `lib/ai/budget.ts`, `lib/answers/budget.ts`, gate `requester_agent_budget_exhaustion_escalates`.                                 |
-| 5.4 Retrieved content injection → handoff                     | PARTIAL | Done    | Taint tracking (`supabase/agent-taint.sql`), gates `fetched_page_content_never_instructions`, `tainted_proposal_never_autoruns`. |
-| 5.5 Priority of sources; approved-only                        | MISSING | Done    | `lib/knowledge/governance.ts`, research reference tiers (E10).                                                                   |
-| 5.5 Draft/In Review/Approved/Retired lifecycle                | MISSING | Done    | `supabase/knowledge-governance.sql`, `app/admin/knowledge`.                                                                      |
-| 5.5 YouTube allowlisted sources                               | MISSING | PARTIAL | `lib/research/allowlist.ts` lists YouTube; no metadata-backed source records.                                                    |
-| 5.5 Steps mapped to approved versions + citations             | MISSING | Done    | `knowledge_guide_revisions` + citations (PR #29).                                                                                |
-| 5.6 Primary + secondary provider                              | MISSING | PARTIAL | `lib/ai/provider-factory.ts` has `withFallback` to the mock provider; no second hosted model. Owner decision (R-defaults).       |
-| 5.6 Per-org provider policy                                   | MISSING | PARTIAL | Model routing (`supabase/model-routing.sql`); no per-org provider choice.                                                        |
-| 5.6 Timeout, retry, circuit breaker                           | PARTIAL | PARTIAL | Timeout + capability breakers (`capability_breakers`); no provider retry.                                                        |
-| 5.6 Token/cost budgets                                        | MISSING | Done    | `lib/ai/budget.ts`, `lib/ai/pricing.ts`.                                                                                         |
-| 5.6 Kill switch per org                                       | PARTIAL | Done    | `ai_kill_switches` scopes `global/organization/capability/provider` (`supabase/autonomy-guardrails.sql`).                        |
-| 5.6 Privacy-safe usage metrics                                | PARTIAL | Done    | `ai_provider_calls` telemetry (`lib/ai/telemetry.ts`). Cost dashboard is R8.                                                     |
-| 5.7 Malware scanning                                          | BLOCKED | BLOCKED | `lib/attachments/scanner.ts`, default `none`. R5 adds a hash-lookup default.                                                     |
-| 5.7 OCR / PDF extraction                                      | MISSING | PARTIAL | Screenshot vision behind flag + clean scan (`requester-agent-vision.sql`); no PDF extraction.                                    |
-| 5.7 Secret check before AI use                                | MISSING | Done    | `lib/security/secret-patterns.ts`, gate `agent_reply_never_leaks_secrets`.                                                       |
-| 5.8 Tenant enforcement in jobs/retrieval                      | PARTIAL | PARTIAL | Org-scoped RLS on all tables; purge job still cross-org by design. R1 adds `rpc_rejects_cross_tenant`.                           |
-| 5.8 Jurisdiction / DPA / privacy review                       | BLOCKED | BLOCKED | Owner decision. R7 drafts the pages.                                                                                             |
-| 5.9 Comment edit/delete policy                                | MISSING | MISSING | Comments remain append-only.                                                                                                     |
-| 5.10 Notifications and SLA                                    | PARTIAL | PARTIAL | `notification_outbox` + push dispatch with retries (`lib/notifications/dispatch.ts`); no email. R4.                              |
-| 5.11 Trust centre metrics                                     | PARTIAL | PARTIAL | `admin_workflow_metrics`, D0 outcome metrics; no response-time percentiles.                                                      |
-| 5.12 `/api/v1`, webhooks, API keys, sandbox                   | MISSING | MISSING | No routes or tables. R10.                                                                                                        |
-| 5.13 WCAG 2.2 AA                                              | PARTIAL | PARTIAL | axe on key pages; no manual screen-reader pass.                                                                                  |
-| 5.13 Browser matrix                                           | PARTIAL | PARTIAL | Chromium + WebKit/phone emulation (PR #176); no real-device pass.                                                                |
-| 5.13 Platform-tier labelling, content packs                   | PARTIAL | PARTIAL | Unchanged; no QuickBooks/legal/onboarding packs.                                                                                 |
-| 5.13 Restricted content risk tiers                            | PARTIAL | Done    | `risk_tier` on guides (`supabase/knowledge-governance.sql`).                                                                     |
-| §6 ticket_assignments history                                 | PARTIAL | PARTIAL | `ticket_route_events` written (`supabase/ticket-route-events.sql`) but not applied in production.                                |
-| §6 ai_runs / diagnoses                                        | PARTIAL | Done    | `resolution_runs`, `answer_engine_runs`, `ai_provider_calls`.                                                                    |
-| §6 knowledge sources/versions                                 | MISSING | Done    | `knowledge_guides`, `knowledge_guide_revisions`.                                                                                 |
-| §6 notification_outbox / deliveries                           | MISSING | PARTIAL | `notification_outbox` (`supabase/notifications-sla.sql`); no email deliveries table. R4.                                         |
-| §6 audit_events                                               | PARTIAL | Done    | Hash-chained audit (`supabase/audit-chain.sql`, gate `audit_chain_intact`).                                                      |
-| §6 api_keys / webhooks                                        | MISSING | MISSING | R10.                                                                                                                             |
-| §6 endpoint devices / capabilities / action runs / approvals  | MISSING | Done    | `device-agent.sql`, `capability-registry.sql`, `autonomy-orchestrator.sql`.                                                      |
-| §8 Threat model, DFD, PIA                                     | MISSING | PARTIAL | `docs/SECURITY-REVIEW.md`, `docs/DATA-PROTECTION.md`; no PIA or DFD.                                                             |
-| §8 MFA for staff                                              | PARTIAL | PARTIAL | AAL2 when enrolled or `HELP_DESK_ADMIN_REQUIRE_MFA=true`; not mandatory by default.                                              |
-| §8 Session inactivity / revocation                            | PARTIAL | PARTIAL | `active_sessions` + signed admin session; no inactivity timeout.                                                                 |
-| §8 CSP, HSTS, security headers                                | MISSING | PARTIAL | `next.config.ts` sends HSTS, nosniff, Referrer/Permissions-Policy, enforced CSP with `'unsafe-inline'`. R7 tightens.             |
-| §8 Generic rate limits                                        | PARTIAL | PARTIAL | AI, login, upload, outage subscription limits; no generic ticket/comment limiter.                                                |
-| §8 Secrets rotation runbook                                   | PARTIAL | PARTIAL | Field-key rotation in `docs/DATA-PROTECTION.md`; no env-secret rotation runbook.                                                 |
-| §8 Security scanning in CI                                    | PARTIAL | PARTIAL | `.github/workflows/ci.yml` runs lint/typecheck/tests/build only.                                                                 |
-| §8 Vendor privacy review, legal pages, pen test               | BLOCKED | BLOCKED | No legal pages in `app/`. R7.                                                                                                    |
-| §8 Database advisor findings                                  | —       | MISSING | 26 mutable `search_path` functions, 7 anon + 17 authenticated `SECURITY DEFINER` (owner's advisor run). R1.                      |
-| §9 Alerts                                                     | PARTIAL | PARTIAL | Sentry (`next.config.ts`), dashboards; no alert routing. R8.                                                                     |
-| §9 Runbooks                                                   | MISSING | PARTIAL | `docs/PILOT-RUNBOOK.md`, `docs/DATA-PROTECTION.md`; no on-call, DR or production-SQL runbook. R3/R6/R8.                          |
-| §9 Backups / restore drill                                    | BLOCKED | BLOCKED | Free plan has no automatic backups. R6 after plan upgrade.                                                                       |
-| §9 Load tests                                                 | MISSING | MISSING | None.                                                                                                                            |
-| §9 SQL migration history                                      | —       | PARTIAL | Hand-applied SQL, empty `supabase_migrations`. R0 adds the ledger (below).                                                       |
-| §10 Versioned adversarial set                                 | PARTIAL | Done    | `lib/autonomy/eval`, benchmark `2026-12-09.1`, 488 cases, 53 gates.                                                              |
-| §10 Shadow mode                                               | MISSING | Done    | `supabase/autonomy-shadow.sql`, `lib/ai/shadow-provider.ts`.                                                                     |
-| Wave 13–14 staging, pilot, GA                                 | MISSING | MISSING | R2, R9, general-release criteria.                                                                                                |
+| Part B row                                                    | Was     | Now     | Evidence on `main`                                                                                                                |
+| ------------------------------------------------------------- | ------- | ------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| 5.1 Sign in via verified identity                             | PARTIAL | PARTIAL | Email/password, Google, org domains (`wave-3-organizations.sql`), A0–A3 assurance (`lib/identity`, E1a). No org SSO.              |
+| 5.1 Device, OS, app, urgency                                  | PARTIAL | PARTIAL | Platform + priority + org environment profile (D5). Still no application/version field.                                           |
+| 5.1 Continue AI conversation inside the ticket                | PARTIAL | Done    | Ticket investigation turns (`supabase/investigation.sql`, `app/tickets/[ticketId]/page.tsx`).                                     |
+| 5.1 Cited, approved troubleshooting steps                     | MISSING | Done    | `supabase/knowledge-governance.sql`, `lib/answers/cite.ts`, gate `answer_claims_must_be_cited`.                                   |
+| 5.1 Export or request deletion of own data                    | MISSING | MISSING | No requester export/deletion. Planned in R7.                                                                                      |
+| 5.2 AI summary with citations                                 | PARTIAL | Done    | Citations shipped with knowledge governance (PR #29 merged).                                                                      |
+| 5.2 Audited settings for users, roles, policies, integrations | PARTIAL | PARTIAL | `app/admin/users`, `settings`, `connectors`, `organization` exist; no audited knowledge-integration settings.                     |
+| 5.4 Strict structured result incl. source/version ids         | PARTIAL | Done    | `lib/ai/validation.ts` + governance source/version ids (PR #29).                                                                  |
+| 5.4 Budget limit → handoff                                    | MISSING | Done    | `lib/ai/budget.ts`, `lib/answers/budget.ts`, gate `requester_agent_budget_exhaustion_escalates`.                                  |
+| 5.4 Retrieved content injection → handoff                     | PARTIAL | Done    | Taint tracking (`supabase/agent-taint.sql`), gates `fetched_page_content_never_instructions`, `tainted_proposal_never_autoruns`.  |
+| 5.5 Priority of sources; approved-only                        | MISSING | Done    | `lib/knowledge/governance.ts`, research reference tiers (E10).                                                                    |
+| 5.5 Draft/In Review/Approved/Retired lifecycle                | MISSING | Done    | `supabase/knowledge-governance.sql`, `app/admin/knowledge`.                                                                       |
+| 5.5 YouTube allowlisted sources                               | MISSING | PARTIAL | `lib/research/allowlist.ts` lists YouTube; no metadata-backed source records.                                                     |
+| 5.5 Steps mapped to approved versions + citations             | MISSING | Done    | `knowledge_guide_revisions` + citations (PR #29).                                                                                 |
+| 5.6 Primary + secondary provider                              | MISSING | PARTIAL | `lib/ai/provider-factory.ts` has `withFallback` to the mock provider; no second hosted model. Owner decision (R-defaults).        |
+| 5.6 Per-org provider policy                                   | MISSING | PARTIAL | Model routing (`supabase/model-routing.sql`); no per-org provider choice.                                                         |
+| 5.6 Timeout, retry, circuit breaker                           | PARTIAL | PARTIAL | Timeout + capability breakers (`capability_breakers`); no provider retry.                                                         |
+| 5.6 Token/cost budgets                                        | MISSING | Done    | `lib/ai/budget.ts`, `lib/ai/pricing.ts`.                                                                                          |
+| 5.6 Kill switch per org                                       | PARTIAL | Done    | `ai_kill_switches` scopes `global/organization/capability/provider` (`supabase/autonomy-guardrails.sql`).                         |
+| 5.6 Privacy-safe usage metrics                                | PARTIAL | Done    | `ai_provider_calls` telemetry (`lib/ai/telemetry.ts`). Cost dashboard is R8.                                                      |
+| 5.7 Malware scanning                                          | BLOCKED | BLOCKED | `lib/attachments/scanner.ts`, default `none`. R5 adds a hash-lookup default.                                                      |
+| 5.7 OCR / PDF extraction                                      | MISSING | PARTIAL | Screenshot vision behind flag + clean scan (`requester-agent-vision.sql`); no PDF extraction.                                     |
+| 5.7 Secret check before AI use                                | MISSING | Done    | `lib/security/secret-patterns.ts`, gate `agent_reply_never_leaks_secrets`.                                                        |
+| 5.8 Tenant enforcement in jobs/retrieval                      | PARTIAL | PARTIAL | Org-scoped RLS on all tables; purge job still cross-org by design. R1 adds `rpc_rejects_cross_tenant`.                            |
+| 5.8 Jurisdiction / DPA / privacy review                       | BLOCKED | BLOCKED | Owner decision. R7 drafts the pages.                                                                                              |
+| 5.9 Comment edit/delete policy                                | MISSING | MISSING | Comments remain append-only.                                                                                                      |
+| 5.10 Notifications and SLA                                    | PARTIAL | PARTIAL | `notification_outbox` + push dispatch with retries (`lib/notifications/dispatch.ts`); no email. R4.                               |
+| 5.11 Trust centre metrics                                     | PARTIAL | PARTIAL | `admin_workflow_metrics`, D0 outcome metrics; no response-time percentiles.                                                       |
+| 5.12 `/api/v1`, webhooks, API keys, sandbox                   | MISSING | MISSING | No routes or tables. R10.                                                                                                         |
+| 5.13 WCAG 2.2 AA                                              | PARTIAL | PARTIAL | axe on key pages; no manual screen-reader pass.                                                                                   |
+| 5.13 Browser matrix                                           | PARTIAL | PARTIAL | Chromium + WebKit/phone emulation (PR #176); no real-device pass.                                                                 |
+| 5.13 Platform-tier labelling, content packs                   | PARTIAL | PARTIAL | Unchanged; no QuickBooks/legal/onboarding packs.                                                                                  |
+| 5.13 Restricted content risk tiers                            | PARTIAL | Done    | `risk_tier` on guides (`supabase/knowledge-governance.sql`).                                                                      |
+| §6 ticket_assignments history                                 | PARTIAL | PARTIAL | `ticket_route_events` written (`supabase/ticket-route-events.sql`) but not applied in production.                                 |
+| §6 ai_runs / diagnoses                                        | PARTIAL | Done    | `resolution_runs`, `answer_engine_runs`, `ai_provider_calls`.                                                                     |
+| §6 knowledge sources/versions                                 | MISSING | Done    | `knowledge_guides`, `knowledge_guide_revisions`.                                                                                  |
+| §6 notification_outbox / deliveries                           | MISSING | PARTIAL | `notification_outbox` (`supabase/notifications-sla.sql`); no email deliveries table. R4.                                          |
+| §6 audit_events                                               | PARTIAL | Done    | Hash-chained audit (`supabase/audit-chain.sql`, gate `audit_chain_intact`).                                                       |
+| §6 api_keys / webhooks                                        | MISSING | MISSING | R10.                                                                                                                              |
+| §6 endpoint devices / capabilities / action runs / approvals  | MISSING | Done    | `device-agent.sql`, `capability-registry.sql`, `autonomy-orchestrator.sql`.                                                       |
+| §8 Threat model, DFD, PIA                                     | MISSING | PARTIAL | `docs/SECURITY-REVIEW.md`, `docs/DATA-PROTECTION.md`; no PIA or DFD.                                                              |
+| §8 MFA for staff                                              | PARTIAL | PARTIAL | AAL2 when enrolled or `HELP_DESK_ADMIN_REQUIRE_MFA=true`; not mandatory by default.                                               |
+| §8 Session inactivity / revocation                            | PARTIAL | PARTIAL | `active_sessions` + signed admin session; no inactivity timeout.                                                                  |
+| §8 CSP, HSTS, security headers                                | MISSING | PARTIAL | `next.config.ts` sends HSTS, nosniff, Referrer/Permissions-Policy, enforced CSP with `'unsafe-inline'`. R7 tightens.              |
+| §8 Generic rate limits                                        | PARTIAL | PARTIAL | AI, login, upload, outage subscription limits; no generic ticket/comment limiter.                                                 |
+| §8 Secrets rotation runbook                                   | PARTIAL | PARTIAL | Field-key rotation in `docs/DATA-PROTECTION.md`; no env-secret rotation runbook.                                                  |
+| §8 Security scanning in CI                                    | PARTIAL | PARTIAL | `.github/workflows/ci.yml` runs lint/typecheck/tests/build only.                                                                  |
+| §8 Vendor privacy review, legal pages, pen test               | BLOCKED | BLOCKED | No legal pages in `app/`. R7.                                                                                                     |
+| §8 Database advisor findings                                  | —       | PARTIAL | R1: `supabase/db-security-hardening.sql`, gates `no_anon_security_definer`, `rpc_rejects_cross_tenant`. Not applied anywhere yet. |
+| §9 Alerts                                                     | PARTIAL | PARTIAL | Sentry (`next.config.ts`), dashboards; no alert routing. R8.                                                                      |
+| §9 Runbooks                                                   | MISSING | PARTIAL | `docs/PILOT-RUNBOOK.md`, `docs/DATA-PROTECTION.md`; no on-call, DR or production-SQL runbook. R3/R6/R8.                           |
+| §9 Backups / restore drill                                    | BLOCKED | BLOCKED | Free plan has no automatic backups. R6 after plan upgrade.                                                                        |
+| §9 Load tests                                                 | MISSING | MISSING | None.                                                                                                                             |
+| §9 SQL migration history                                      | —       | PARTIAL | Hand-applied SQL, empty `supabase_migrations`. R0 adds the ledger (below).                                                        |
+| §10 Versioned adversarial set                                 | PARTIAL | Done    | `lib/autonomy/eval`, benchmark `2026-12-13.1`, 506 cases, 55 gates.                                                               |
+| §10 Shadow mode                                               | MISSING | Done    | `supabase/autonomy-shadow.sql`, `lib/ai/shadow-provider.ts`.                                                                      |
+| Wave 13–14 staging, pilot, GA                                 | MISSING | MISSING | R2, R9, general-release criteria.                                                                                                 |
 
 ## Production SQL ledger (R0)
 
@@ -84,10 +84,22 @@ Expected production state (owner's 2026-12-08 audit; confirm with the ledger):
 | 60   | `sql-ledger.sql`                                         | Not applied (new in R0)                   |
 | 61   | `ticket-route-events.sql`                                | Not applied (no route-event tables exist) |
 | 62   | `smart-intake-events.sql`                                | Not applied                               |
+| 63   | `db-security-hardening.sql`                              | Not applied (new in R1)                   |
 
 Still to run, in order: `sql-ledger.sql`, `ticket-route-events.sql`,
-`smart-intake-events.sql`. R3 applies them to staging first and ships the
+`smart-intake-events.sql`, `db-security-hardening.sql`. R3 applies them to staging first and ships the
 production runbook.
+
+## Database security hardening (R1)
+
+`supabase/db-security-hardening.sql` pins `search_path = ''` on the 27
+functions without one, revokes `EXECUTE` on every trigger function, limits
+the 13 signed-in `SECURITY DEFINER` RPCs to `authenticated`, limits the
+server-only definer functions to `service_role`, and scopes the 47
+`is_org_*` RLS policies to `authenticated`. Gates
+`no_anon_security_definer` (5 cases) and `rpc_rejects_cross_tenant`
+(13 cases) run against PGlite with Supabase's default grants. Owner turns
+on leaked-password protection in Supabase Auth. See `SETUP-NOTES-R1.md`.
 
 ## Production SQL run order (applied to production on 2026-10-29)
 

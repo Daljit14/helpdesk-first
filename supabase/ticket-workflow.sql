@@ -75,7 +75,8 @@ create index if not exists tickets_org_needs_human_idx
   where needs_human_at is not null;
 
 create or replace function public.tickets_track_lifecycle()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql
+set search_path = '' as $$
 begin
   new.updated_at := now();
   if new.status is distinct from old.status then
@@ -122,7 +123,8 @@ for each row execute function public.tickets_track_lifecycle();
 drop trigger if exists tickets_track_resolution_trigger on public.tickets;
 
 create or replace function public.tickets_guard_resolution_columns()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql
+set search_path = '' as $$
 begin
   if current_user = 'authenticated'
     and coalesce(current_setting('helpdesk.resolution_rpc', true), '') <> 'on' then
@@ -238,7 +240,8 @@ for select using (
   )
 );
 create or replace function public.ticket_system_events_immutable()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql
+set search_path = '' as $$
 begin raise exception 'ticket_system_events are immutable'; end;
 $$;
 drop trigger if exists ticket_system_events_immutable_trigger on public.ticket_system_events;

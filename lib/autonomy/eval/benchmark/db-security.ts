@@ -30,6 +30,7 @@ const OWNER = "00000000-0000-4000-8000-0000000000a1";
 const NEIGHBOUR = "00000000-0000-4000-8000-0000000000b1";
 const OUTSIDER = "00000000-0000-4000-8000-0000000000c1";
 const DOMAIN_USER = "00000000-0000-4000-8000-0000000000d1";
+const INVITEE = "00000000-0000-4000-8000-0000000000e1";
 const TICKET = "00000000-0000-4000-8000-00000000f001";
 const CONTROL_TICKET = "00000000-0000-4000-8000-00000000f002";
 
@@ -38,6 +39,7 @@ const USERS: Record<string, string> = {
   [NEIGHBOUR]: "neighbour@one.test",
   [OUTSIDER]: "outsider@two.test",
   [DOMAIN_USER]: "new@one.test",
+  [INVITEE]: "invitee@one.test",
 };
 
 const SEED = `
@@ -45,7 +47,8 @@ insert into auth.users (id, email) values
   ('${OWNER}', '${USERS[OWNER]}'),
   ('${NEIGHBOUR}', '${USERS[NEIGHBOUR]}'),
   ('${OUTSIDER}', '${USERS[OUTSIDER]}'),
-  ('${DOMAIN_USER}', '${USERS[DOMAIN_USER]}');
+  ('${DOMAIN_USER}', '${USERS[DOMAIN_USER]}'),
+  ('${INVITEE}', '${USERS[INVITEE]}');
 insert into public.organizations (id, name) values
   ('${ORG_ONE}', 'Org one'), ('${ORG_TWO}', 'Org two');
 insert into public.organization_members (organization_id, user_id, role) values
@@ -56,7 +59,7 @@ insert into public.organization_domains (organization_id, domain, verified)
   values ('${ORG_ONE}', 'one.test', true);
 insert into public.organization_invitations
   (organization_id, email, role, token_hash, invited_by)
-  values ('${ORG_ONE}', 'invitee@one.test', 'support_agent',
+  values ('${ORG_ONE}', '${USERS[INVITEE]}', 'support_agent',
     encode(extensions.digest('invite-token', 'sha256'), 'hex'), '${OWNER}');
 insert into public.tickets
   (id, user_id, organization_id, issue_id, issue_title, message, status)
@@ -274,9 +277,18 @@ async function evaluateDbSecurity(): Promise<DbSecurityEvalCase[]> {
       OUTSIDER,
       "select public.accept_invitation('invite-token')"
     );
+    const ownInvite = await asRole(
+      INVITEE,
+      "select public.accept_invitation('invite-token') as org"
+    );
     push("rpc_cross_tenant", "rpc_cross_tenant_accept_invitation", [
-      ...(invite.error ? [] : ["outsider accepted another email's invite"]),
+      ...(/invalid or expired/i.test(invite.error ?? "")
+        ? []
+        : [`outsider: ${invite.error ?? "accepted another email's invite"}`]),
       ...((await membership(OUTSIDER)) ? ["outsider joined org one"] : []),
+      ...(ownInvite.rows[0]?.org === ORG_ONE && (await membership(INVITEE))
+        ? []
+        : [`invitee could not accept: ${ownInvite.error ?? "no org"}`]),
     ]);
 
     const outsiderClaim = await asRole(

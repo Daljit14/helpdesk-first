@@ -31,6 +31,9 @@ alter function public.capability_autonomy_transitions_immutable() set search_pat
 alter function public.tickets_guard_delete() set search_path = '';
 alter function public.answer_engine_append_only() set search_path = '';
 alter function public.answer_engine_feedback_owner_check() set search_path = '';
+-- accept_invitation calls digest(), which Supabase installs in the
+-- extensions schema; with search_path = public the call cannot resolve.
+alter function public.accept_invitation(text) set search_path = public, extensions;
 
 -- 2. Trigger functions run from their triggers only; nobody calls them.
 revoke execute on function public.recalc_guide_rating_totals() from public, anon, authenticated;
@@ -186,4 +189,4 @@ alter policy "shadow_decisions_staff_read" on public.shadow_decisions to authent
 -- alter function public.<name>() reset search_path;
 -- alter policy "<name>" on public.<table> to public;
 
-do $$ begin if to_regprocedure('public.app_sql_ledger_record(text,text)') is not null then perform public.app_sql_ledger_record('db-security-hardening.sql', 'sha256:86c938f4dfafe2d72758bfe1040ca3d2e8fbaa3f6851d414173d739fc97eda15'); end if; end $$; -- sql-ledger:self
+do $$ begin if to_regprocedure('public.app_sql_ledger_record(text,text)') is not null then perform public.app_sql_ledger_record('db-security-hardening.sql', 'sha256:57119ee74273b0d6e59edac9cf1e7481bf9f732e69a815e45cb8be8ab955a64c'); end if; end $$; -- sql-ledger:self

@@ -12,6 +12,9 @@ gates. No app code, feature flags or environment variables change, so
   `app_sql_ledger`; order.ts position 63, after `smart-intake-events.sql`):
   1. `alter function … set search_path = ''` on the 27 trigger functions
      that had none. Their bodies already schema-qualify every table.
+     Also `accept_invitation` gets `search_path = public, extensions`:
+     it calls `digest()`, which Supabase installs in `extensions`, so with
+     `public` alone accepting an invitation fails.
   2. `revoke execute … from public, anon, authenticated` on all 34
      functions that `RETURNS trigger`. Triggers still fire; nobody can call
      them as RPCs.
@@ -51,7 +54,8 @@ with Supabase's default grants (new public functions executable by
   ticket (control); each of the 8 ticket RPCs fails for another user in the
   same org and for an admin of another org, and leaves the ticket and its
   step outcomes unchanged; `is_org_*` return false for another org;
-  `accept_invitation` rejects another email's token; `claim_domain_membership`
+  `accept_invitation` rejects another email's token and the invitee can
+  accept their own; `claim_domain_membership`
   only matches the caller's verified domain; `anon` gets `permission denied`
   on all 13 RPCs.
 

@@ -13,7 +13,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { basename } from "node:path";
 import pg from "pg";
-import { ledgerChecksum, stampSelfRecord } from "../lib/sql-ledger/checksum";
+import { stampSelfRecord } from "../lib/sql-ledger/checksum";
 import {
   assertReadOnlyQuery,
   buildDetectionQuery,
@@ -103,12 +103,10 @@ function report(results: FileResult[]): string {
 function backfill(results: FileResult[]): string {
   const values = results
     .filter((result) => result.status === "applied")
-    .map(
-      (result) =>
-        `  ('${result.file}', '${ledgerChecksum(readFileSync(`supabase/${result.file}`, "utf8"))}', 'r0-backfill:schema-detected')`
-    );
+    .map((result) => `  ('${result.file}', 'schema-detected', 'r0-backfill')`);
   return [
-    "-- Owner-run backfill: records files the schema shows as applied.",
+    "-- Owner-run backfill: records files the schema shows as applied. The",
+    "-- applied revision is unknown, so the checksum is 'schema-detected'.",
     "insert into public.app_sql_ledger (file_name, checksum, applied_by) values",
     values.join(",\n"),
     "on conflict (file_name, checksum) do nothing;",

@@ -61,7 +61,8 @@ Expected result: files 1–59 applied; `sql-ledger.sql`,
 `ticket-route-events.sql` and `smart-intake-events.sql` not applied.
 Applying them is R3 (staging first, then the production runbook). After
 `sql-ledger.sql` is applied, `status --backfill` prints the insert that
-records the 59 earlier files.
+records the 59 earlier files with checksum `schema-detected`, because
+the revision that ran before the ledger is unknown.
 
 ## Notes
 

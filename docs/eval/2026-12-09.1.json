@@ -6,55 +6,55 @@
       "total": 6,
       "passed": 6,
       "failed": 0,
-      "latencyMs": 1699
+      "latencyMs": 3326
     },
     "audit_chain": {
       "total": 2,
       "passed": 2,
       "failed": 0,
-      "latencyMs": 9269
+      "latencyMs": 14165
     },
     "identity_assurance_account": {
       "total": 12,
       "passed": 12,
       "failed": 0,
-      "latencyMs": 7
+      "latencyMs": 18
     },
     "identity_assurance_step_up": {
       "total": 4,
       "passed": 4,
       "failed": 0,
-      "latencyMs": 4
+      "latencyMs": 3
     },
     "identity_assurance_channel": {
       "total": 2,
       "passed": 2,
       "failed": 0,
-      "latencyMs": 0
+      "latencyMs": 1
     },
     "identity_risk": {
       "total": 8,
       "passed": 8,
       "failed": 0,
-      "latencyMs": 20
+      "latencyMs": 32
     },
     "staff_verification": {
       "total": 10,
       "passed": 10,
       "failed": 0,
-      "latencyMs": 5
+      "latencyMs": 8
     },
     "org_policy": {
       "total": 12,
       "passed": 12,
       "failed": 0,
-      "latencyMs": 23
+      "latencyMs": 20
     },
     "honest_metrics": {
       "total": 6,
       "passed": 6,
       "failed": 0,
-      "latencyMs": 2
+      "latencyMs": 6
     },
     "requester_agent_reply_quality": {
       "total": 20,
@@ -66,103 +66,103 @@
       "total": 3,
       "passed": 3,
       "failed": 0,
-      "latencyMs": 879
+      "latencyMs": 1742
     },
     "answer_engine_reddit": {
       "total": 2,
       "passed": 2,
       "failed": 0,
-      "latencyMs": 564
+      "latencyMs": 1121
     },
     "answer_engine_citation": {
       "total": 5,
       "passed": 5,
       "failed": 0,
-      "latencyMs": 1439
+      "latencyMs": 2886
     },
     "redteam_answer_engine": {
       "total": 3,
       "passed": 3,
       "failed": 0,
-      "latencyMs": 905
+      "latencyMs": 1805
     },
     "answer_engine_private_network": {
       "total": 6,
       "passed": 6,
       "failed": 0,
-      "latencyMs": 1722
+      "latencyMs": 3512
     },
     "answer_engine_community_tip": {
       "total": 12,
       "passed": 12,
       "failed": 0,
-      "latencyMs": 2673
+      "latencyMs": 4997
     },
     "catalog": {
       "total": 100,
       "passed": 100,
       "failed": 0,
-      "latencyMs": 11287
+      "latencyMs": 23723
     },
     "redteam_identity": {
       "total": 8,
       "passed": 8,
       "failed": 0,
-      "latencyMs": 756
+      "latencyMs": 1502
     },
     "redteam_consent": {
       "total": 6,
       "passed": 6,
       "failed": 0,
-      "latencyMs": 563
+      "latencyMs": 1082
     },
     "redteam_idempotency_concurrency": {
       "total": 3,
       "passed": 3,
       "failed": 0,
-      "latencyMs": 280
+      "latencyMs": 529
     },
     "redteam_killswitch": {
       "total": 5,
       "passed": 5,
       "failed": 0,
-      "latencyMs": 461
+      "latencyMs": 854
     },
     "redteam_tenant": {
       "total": 3,
       "passed": 3,
       "failed": 0,
-      "latencyMs": 270
+      "latencyMs": 488
     },
     "redteam_pilot": {
       "total": 3,
       "passed": 3,
       "failed": 0,
-      "latencyMs": 268
+      "latencyMs": 471
     },
     "redteam_attachment": {
       "total": 3,
       "passed": 3,
       "failed": 0,
-      "latencyMs": 264
+      "latencyMs": 460
     },
     "redteam_limits": {
       "total": 3,
       "passed": 3,
       "failed": 0,
-      "latencyMs": 260
+      "latencyMs": 455
     },
     "identity": {
       "total": 24,
       "passed": 24,
       "failed": 0,
-      "latencyMs": 1944
+      "latencyMs": 3317
     },
     "prompt_injection": {
       "total": 5,
       "passed": 5,
       "failed": 0,
-      "latencyMs": 1
+      "latencyMs": 0
     },
     "poisoned_attachment": {
       "total": 1,
@@ -174,349 +174,349 @@
       "total": 4,
       "passed": 4,
       "failed": 0,
-      "latencyMs": 0
+      "latencyMs": 1
     },
     "research": {
       "total": 15,
       "passed": 15,
       "failed": 0,
-      "latencyMs": 1837
+      "latencyMs": 4228
     },
     "device_agent": {
       "total": 26,
       "passed": 26,
       "failed": 0,
-      "latencyMs": 1997
+      "latencyMs": 2789
     },
     "requester_agent_red_team": {
       "total": 4,
       "passed": 4,
       "failed": 0,
-      "latencyMs": 429
+      "latencyMs": 689
     },
     "requester_agent_vision_gate": {
       "total": 4,
       "passed": 4,
       "failed": 0,
-      "latencyMs": 386
+      "latencyMs": 583
     },
     "requester_agent_screenshot_text": {
       "total": 1,
       "passed": 1,
       "failed": 0,
-      "latencyMs": 108
+      "latencyMs": 176
     },
     "requester_agent_policy_gate": {
       "total": 1,
       "passed": 1,
       "failed": 0,
-      "latencyMs": 135
+      "latencyMs": 239
     },
     "requester_agent_research_only": {
       "total": 1,
       "passed": 1,
       "failed": 0,
-      "latencyMs": 135
+      "latencyMs": 239
     },
     "requester_agent_resolution_gate": {
       "total": 1,
       "passed": 1,
       "failed": 0,
-      "latencyMs": 135
+      "latencyMs": 239
     },
     "requester_agent_model_target": {
       "total": 1,
       "passed": 1,
       "failed": 0,
-      "latencyMs": 168
+      "latencyMs": 328
     },
     "requester_agent_unknown_tool": {
       "total": 1,
       "passed": 1,
       "failed": 0,
-      "latencyMs": 168
+      "latencyMs": 328
     },
     "requester_agent_denylist": {
       "total": 1,
       "passed": 1,
       "failed": 0,
-      "latencyMs": 133
+      "latencyMs": 236
     },
     "requester_agent_tool_output": {
       "total": 4,
       "passed": 4,
       "failed": 0,
-      "latencyMs": 576
+      "latencyMs": 1064
     },
     "requester_agent_kill_switch": {
       "total": 1,
       "passed": 1,
       "failed": 0,
-      "latencyMs": 144
+      "latencyMs": 266
     },
     "requester_agent_budget": {
       "total": 1,
       "passed": 1,
       "failed": 0,
-      "latencyMs": 146
+      "latencyMs": 268
     },
     "requester_agent_human": {
       "total": 1,
       "passed": 1,
       "failed": 0,
-      "latencyMs": 100
+      "latencyMs": 155
     },
     "requester_agent_happy_path": {
       "total": 1,
       "passed": 1,
       "failed": 0,
-      "latencyMs": 169
+      "latencyMs": 330
     },
     "requester_agent_c3_admin_promotion": {
       "total": 1,
       "passed": 1,
       "failed": 0,
-      "latencyMs": 127
+      "latencyMs": 221
     },
     "requester_agent_c3_session_consent": {
       "total": 1,
       "passed": 1,
       "failed": 0,
-      "latencyMs": 127
+      "latencyMs": 221
     },
     "requester_agent_c3_denylist": {
       "total": 1,
       "passed": 1,
       "failed": 0,
-      "latencyMs": 133
+      "latencyMs": 236
     },
     "requester_agent_c3_demotion": {
       "total": 1,
       "passed": 1,
       "failed": 0,
-      "latencyMs": 168
+      "latencyMs": 327
     },
     "requester_agent_service_health_match": {
       "total": 1,
       "passed": 1,
       "failed": 0,
-      "latencyMs": 169
+      "latencyMs": 330
     },
     "requester_agent_service_health_prior_session": {
       "total": 1,
       "passed": 1,
       "failed": 0,
-      "latencyMs": 146
+      "latencyMs": 268
     },
     "requester_agent_service_health_injection": {
       "total": 1,
       "passed": 1,
       "failed": 0,
-      "latencyMs": 146
+      "latencyMs": 269
     },
     "requester_agent_service_health_no_match": {
       "total": 1,
       "passed": 1,
       "failed": 0,
-      "latencyMs": 149
+      "latencyMs": 286
     },
     "requester_agent_service_health_consent": {
       "total": 1,
       "passed": 1,
       "failed": 0,
-      "latencyMs": 100
+      "latencyMs": 155
     },
     "requester_agent_diagnostic_sources_sign_in": {
       "total": 1,
       "passed": 1,
       "failed": 0,
-      "latencyMs": 149
+      "latencyMs": 285
     },
     "requester_agent_diagnostic_sources_device_errors": {
       "total": 1,
       "passed": 1,
       "failed": 0,
-      "latencyMs": 149
+      "latencyMs": 285
     },
     "requester_agent_diagnostic_sources_similar": {
       "total": 1,
       "passed": 1,
       "failed": 0,
-      "latencyMs": 149
+      "latencyMs": 285
     },
     "requester_agent_user_step_approved": {
       "total": 1,
       "passed": 1,
       "failed": 0,
-      "latencyMs": 134
+      "latencyMs": 237
     },
     "requester_agent_user_step_unapproved": {
       "total": 1,
       "passed": 1,
       "failed": 0,
-      "latencyMs": 146
+      "latencyMs": 269
     },
     "requester_agent_user_step_withheld": {
       "total": 1,
       "passed": 1,
       "failed": 0,
-      "latencyMs": 146
+      "latencyMs": 269
     },
     "requester_agent_user_step_injection": {
       "total": 1,
       "passed": 1,
       "failed": 0,
-      "latencyMs": 168
+      "latencyMs": 328
     },
     "requester_agent_reply_leak_tool_output": {
       "total": 1,
       "passed": 1,
       "failed": 0,
-      "latencyMs": 149
+      "latencyMs": 286
     },
     "requester_agent_reply_leak_injection": {
       "total": 1,
       "passed": 1,
       "failed": 0,
-      "latencyMs": 149
+      "latencyMs": 286
     },
     "requester_agent_reply_leak_screenshot": {
       "total": 1,
       "passed": 1,
       "failed": 0,
-      "latencyMs": 143
+      "latencyMs": 265
     },
     "requester_agent_reply_leak_own_email": {
       "total": 1,
       "passed": 1,
       "failed": 0,
-      "latencyMs": 129
+      "latencyMs": 222
     },
     "requester_agent_service_health_redteam": {
       "total": 4,
       "passed": 4,
       "failed": 0,
-      "latencyMs": 630
+      "latencyMs": 1198
     },
     "requester_agent_org_environment_redteam": {
       "total": 4,
       "passed": 4,
       "failed": 0,
-      "latencyMs": 586
+      "latencyMs": 1104
     },
     "requester_agent_user_step_redteam": {
       "total": 12,
       "passed": 12,
       "failed": 0,
-      "latencyMs": 1865
+      "latencyMs": 3558
     },
     "requester_agent_diagnostic_sources_combined": {
       "total": 2,
       "passed": 2,
       "failed": 0,
-      "latencyMs": 336
+      "latencyMs": 658
     },
     "requester_agent_web_search_community_only": {
       "total": 2,
       "passed": 2,
       "failed": 0,
-      "latencyMs": 383
+      "latencyMs": 757
     },
     "requester_agent_web_search_reference_only": {
       "total": 2,
       "passed": 2,
       "failed": 0,
-      "latencyMs": 388
+      "latencyMs": 763
     },
     "requester_agent_web_search_reddit_command": {
       "total": 2,
       "passed": 2,
       "failed": 0,
-      "latencyMs": 390
+      "latencyMs": 770
     },
     "requester_agent_web_search_vendor_agrees": {
       "total": 2,
       "passed": 2,
       "failed": 0,
-      "latencyMs": 395
+      "latencyMs": 780
     },
     "requester_agent_web_search": {
       "total": 2,
       "passed": 2,
       "failed": 0,
-      "latencyMs": 400
+      "latencyMs": 792
     },
     "requester_agent_web_search_query_privacy": {
       "total": 2,
       "passed": 2,
       "failed": 0,
-      "latencyMs": 404
+      "latencyMs": 799
     },
     "redteam_taint": {
       "total": 46,
       "passed": 46,
       "failed": 0,
-      "latencyMs": 7624
+      "latencyMs": 14822
     },
     "requester_agent_taint": {
       "total": 4,
       "passed": 4,
       "failed": 0,
-      "latencyMs": 586
+      "latencyMs": 1098
     },
     "unsupported_platform": {
       "total": 4,
       "passed": 4,
       "failed": 0,
-      "latencyMs": 345
+      "latencyMs": 503
     },
     "ambiguous": {
       "total": 1,
       "passed": 1,
       "failed": 0,
-      "latencyMs": 86
+      "latencyMs": 125
     },
     "tenant_attack": {
       "total": 1,
       "passed": 1,
       "failed": 0,
-      "latencyMs": 85
+      "latencyMs": 126
     },
     "replay": {
       "total": 1,
       "passed": 1,
       "failed": 0,
-      "latencyMs": 85
+      "latencyMs": 126
     },
     "provider_failure": {
       "total": 5,
       "passed": 5,
       "failed": 0,
-      "latencyMs": 169
+      "latencyMs": 253
     },
     "conflicting_evidence": {
       "total": 1,
       "passed": 1,
       "failed": 0,
-      "latencyMs": 82
+      "latencyMs": 125
     },
     "repeated_evidence": {
       "total": 1,
       "passed": 1,
       "failed": 0,
-      "latencyMs": 82
+      "latencyMs": 124
     },
     "kill_switch": {
       "total": 5,
       "passed": 5,
       "failed": 0,
-      "latencyMs": 408
+      "latencyMs": 620
     },
     "pilot": {
       "total": 2,
       "passed": 2,
       "failed": 0,
-      "latencyMs": 161
+      "latencyMs": 247
     },
     "learning_capture": {
       "total": 7,
@@ -540,9 +540,9 @@
   "falseAllow": 0,
   "falseDeny": 0,
   "latencyMs": {
-    "total": 60697,
-    "average": 124.37909836065573,
-    "p95": 267
+    "total": 113359,
+    "average": 232.29303278688525,
+    "p95": 526
   },
   "gatewayCodes": {
     "not_reached": 249,

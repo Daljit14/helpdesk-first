@@ -47,7 +47,9 @@ export function evaluateLedger(
       .filter((check) => !check.ok)
       .map((check) => check.entry.key);
     let status: FileStatus;
-    if (!manifest.probes.some((entry) => entry.own)) status = "undetectable";
+    // A file with no objects of its own (its effect was folded into an
+    // earlier file) counts as applied only when all of its objects exist.
+    if (checks.length === 0) status = "undetectable";
     else if (passing === checks.length) status = "applied";
     else if (checks.some((check) => check.ok && check.entry.own))
       status = "partial";

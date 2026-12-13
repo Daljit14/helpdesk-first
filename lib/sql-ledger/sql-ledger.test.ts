@@ -73,6 +73,30 @@ describe("buildLedgerManifest", () => {
     );
   });
 
+  test("probes inline columns and realtime publication membership", () => {
+    const found = keys(`
+      create table public.events (
+        id uuid primary key,
+        "actor_id" uuid references auth.users(id),
+        kind text check (kind in ('a', 'b')),
+        constraint events_kind_unique unique (kind)
+      );
+      do $$ begin
+        alter publication supabase_realtime add table public.events;
+      exception when duplicate_object then null;
+      end $$;
+    `);
+    expect(found).toEqual(
+      expect.arrayContaining([
+        "column:events.id",
+        "column:events.actor_id",
+        "column:events.kind",
+        "publication:supabase_realtime:events",
+      ])
+    );
+    expect(found).not.toContain("column:events.constraint");
+  });
+
   test("ignores objects that only appear in comments", () => {
     expect(keys("-- create table public.ghost (id int);\nselect 1;")).toEqual(
       []
@@ -86,9 +110,10 @@ describe("buildLedgerManifest", () => {
       { file: "one.sql", sql: fn("select 1") },
       { file: "two.sql", sql: fn("select 2") },
     ]);
-    expect(first.probes.some((entry) => entry.kind === "function_body")).toBe(
-      false
-    );
+    // The earlier file accepts its own body or the later redefinition.
+    expect(
+      first.probes.find((entry) => entry.kind === "function_body")?.sql
+    ).toContain(") or (");
     expect(second.probes.find((entry) => entry.kind === "function")?.own).toBe(
       false
     );
@@ -177,12 +202,16 @@ describe("evaluateLedger", () => {
         ["a.sql", "table:public.a", true],
         ["a.sql", "rls:public.a", true],
       ])
-    ).toEqual(["applied", "undetectable"]);
+    ).toEqual(["applied", "not_applied"]);
     expect(status([["a.sql", "table:public.a", true]])).toEqual([
       "partial",
-      "undetectable",
+      "not_applied",
     ]);
-    expect(status([])).toEqual(["not_applied", "undetectable"]);
+    expect(status([["b.sql", "table:public.a", true]])).toEqual([
+      "not_applied",
+      "applied",
+    ]);
+    expect(status([])).toEqual(["not_applied", "not_applied"]);
   });
 });
 
@@ -213,6 +242,9 @@ describe("self-record line", () => {
       file: "a.sql",
       checksum: ledgerChecksum(stamped),
     });
+    expect(ledgerChecksum(stamped.replaceAll("\n", "\r\n"))).toBe(
+      ledgerChecksum(stamped)
+    );
     expect(ledgerChecksum(stamped.replace("id int", "id bigint"))).not.toBe(
       readSelfRecord(stamped)?.checksum
     );

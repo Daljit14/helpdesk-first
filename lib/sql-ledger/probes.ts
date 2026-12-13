@@ -13,6 +13,7 @@ export type ProbeKind =
   | "check_values"
   | "rls"
   | "bucket"
+  | "publication"
   | "custom";
 
 export type Probe = {
@@ -100,6 +101,11 @@ const probe = {
     kind: "rls" as const,
     sql: `coalesce((select relrowsecurity from pg_catalog.pg_class where oid = ${reg(table)}), false)`,
   }),
+  publication: (publication: string, table: string) => ({
+    key: `publication:${publication}:${table}`,
+    kind: "publication" as const,
+    sql: `exists (select 1 from pg_catalog.pg_publication_tables where pubname = ${lit(publication)} and schemaname = 'public' and tablename = ${lit(table)})`,
+  }),
   bucket: (id: string) => ({
     key: `bucket:${id}`,
     kind: "bucket" as const,
@@ -121,12 +127,52 @@ function literals(text: string): string[] {
   );
 }
 
+const TABLE_ELEMENT_KEYWORDS =
+  /^(constraint|primary|unique|check|foreign|exclude|like)\b/i;
+
+/** Column names declared inline in `create table name ( … )` starting at `from`. */
+function inlineColumns(text: string, from: number): string[] {
+  const open = text.indexOf("(", from);
+  if (open === -1 || text.slice(from, open).trim() !== "") return [];
+  const items: string[] = [];
+  let depth = 0;
+  let start = open + 1;
+  let inString = false;
+  for (let index = open; index < text.length; index += 1) {
+    const char = text[index];
+    if (char === "'") inString = !inString;
+    if (inString) continue;
+    if (char === "(") depth += 1;
+    else if (char === ")") {
+      depth -= 1;
+      if (depth === 0) {
+        items.push(text.slice(start, index));
+        break;
+      }
+    } else if (char === "," && depth === 1) {
+      items.push(text.slice(start, index));
+      start = index + 1;
+    }
+  }
+  return items.flatMap((item) => {
+    const part = item.trim();
+    if (TABLE_ELEMENT_KEYWORDS.test(part)) return [];
+    const name = /^"?([A-Za-z0-9_]+)"?\s/.exec(part);
+    return name ? [name[1]] : [];
+  });
+}
+
 function statementActions(statement: SqlStatement): Action[] {
   const { text, bodies } = statement;
   const actions: Action[] = [];
   if (/^do\s/i.test(text) && bodies[0] !== undefined) {
     for (const inner of splitSqlStatements(bodies[0]))
-      actions.push(...statementActions(inner));
+      actions.push(
+        ...statementActions({
+          ...inner,
+          text: inner.text.replace(/^begin\s+/i, ""),
+        })
+      );
     return actions;
   }
   const fn = new RegExp(
@@ -146,12 +192,32 @@ function statementActions(statement: SqlStatement): Action[] {
   for (const match of all(
     String.raw`create (?:unlogged )?table (?:if not exists )?${PUB}${ID}`,
     text
-  ))
+  )) {
     actions.push({
       type: "create",
       probe: probe.table(match[1]),
       table: match[1],
     });
+    for (const column of inlineColumns(text, match.index + match[0].length))
+      actions.push({ type: "create", probe: probe.column(match[1], column) });
+  }
+  for (const match of all(
+    String.raw`alter publication ${ID} (add|drop) table ((?:${PUB}?${ID}(?:\s*,\s*)?)+)`,
+    text
+  ))
+    for (const table of match[3].split(",")) {
+      const name = table
+        .trim()
+        .replace(/^"?public"?\./i, "")
+        .replaceAll('"', "");
+      if (match[2].toLowerCase() === "add")
+        actions.push({
+          type: "create",
+          probe: probe.publication(match[1], name),
+        });
+      else
+        actions.push({ type: "drop", key: `publication:${match[1]}:${name}` });
+    }
   for (const match of all(
     String.raw`create (?:or replace )?(?:materialized )?view (?:if not exists )?${PUB}${ID}`,
     text
@@ -342,8 +408,16 @@ export function buildLedgerManifest(
         created.delete(key);
         continue;
       }
-      if (action.probe.kind === "function_body")
-        stale((entry) => entry === key);
+      if (action.probe.kind === "function_body") {
+        // The earlier file still counts as applied once this redefinition
+        // has run, but not if the function drifted to some other body.
+        for (const earlier of manifests)
+          for (const entry of earlier.probes)
+            if (entry.key === key) {
+              entry.sql = `(${entry.sql}) or (${action.probe.sql})`;
+              manifest.supersedes.push(`${earlier.file} ${entry.key}`);
+            }
+      }
       if (action.probe.kind === "check_values") {
         // Enumerations only grow: an earlier value list stays provable while
         // the new constraint still contains every value in it.

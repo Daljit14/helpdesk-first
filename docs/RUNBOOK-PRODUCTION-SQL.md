@@ -134,10 +134,20 @@ When every file is done:
 - **Anything worse:** restore the step 2 backup (Pro: Database → Backups →
   Restore; Free: `psql` the `roles.sql`, `schema.sql` and `data.sql` dumps
   into a fresh project per Supabase's "Backup and restore using the CLI"
-  guide, copy each `backup/storage/<bucket>` back with
-  `supabase storage cp -r --experimental --remote=<new-ref> backup/storage/<bucket> ss:///<bucket>`, then repoint the app's
-  environment variables). None of the pending files touch Storage, so a
+  guide, copy the attachment files back (each top-level entry
+  separately, so object keys keep their original paths), then repoint the
+  app's environment variables). None of the pending files touch Storage, so a
   per-file rollback leaves attachments alone.
+
+  ```bash
+  for b in ticket-attachments ticket-attachments-private ticket-attachments-quarantine; do
+    for entry in "backup/storage/$b"/*; do
+      [ -e "$entry" ] || continue
+      supabase storage cp -r --experimental --remote=<new-ref> \
+        "$entry" "ss:///$b/$(basename "$entry")"
+    done
+  done
+  ```
 
 Write down what ran, when, the ledger rows, and any rollback in the
 change log for the release.

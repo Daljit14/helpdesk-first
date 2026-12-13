@@ -58,6 +58,17 @@ Do not continue until one of these is true and written in the change log.
   lines for the public tables. Store them off the laptop (encrypted);
   they contain personal data.
 
+  The dumps hold database rows only, not Storage files. Copy the
+  attachment buckets too, so a restore into a new project keeps
+  attachments:
+
+  ```bash
+  supabase link --project-ref <ref>
+  for b in ticket-attachments ticket-attachments-private ticket-attachments-quarantine; do
+    supabase storage cp -r --experimental "ss:///$b" "backup/storage/$b"
+  done
+  ```
+
 ## 3. Apply, one file at a time, in order
 
 For each pending file, in the table's order:
@@ -122,7 +133,10 @@ When every file is done:
 - **Anything worse:** restore the step 2 backup (Pro: Database → Backups →
   Restore; Free: `psql` the `roles.sql`, `schema.sql` and `data.sql` dumps
   into a fresh project per Supabase's "Backup and restore using the CLI"
-  guide, then repoint the app's environment variables).
+  guide, copy `backup/storage/*` back into the same buckets with
+  `supabase storage cp -r --experimental`, then repoint the app's
+  environment variables). None of the pending files touch Storage, so a
+  per-file rollback leaves attachments alone.
 
 Write down what ran, when, the ledger rows, and any rollback in the
 change log for the release.

@@ -30,7 +30,11 @@ Then run `status --backfill` once to record files 1–59.
 ### Staging (blocked on R2: needs the plan upgrade and a staging project)
 
 1. Create the staging project (R2) and load the production schema into it
-   (`supabase db dump` from production, `psql` into staging).
+   (`supabase db dump` from production, `psql` into staging). The schema
+   dump has no `storage.buckets` rows, so also run the
+   `insert into storage.buckets …` statements from `cloud-features.sql` and
+   `secure-attachments.sql` (both idempotent); `npm run sql-ledger -- status`
+   must then show files 1–59 applied before you continue.
 2. Follow `docs/RUNBOOK-PRODUCTION-SQL.md` against staging's
    `SUPABASE_DB_URL`.
 3. Point a preview deployment at staging and run the full suite:

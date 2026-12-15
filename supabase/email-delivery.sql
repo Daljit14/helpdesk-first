@@ -31,6 +31,7 @@ create table if not exists public.email_suppressions (
 -- Service role only: no grants or policies for client roles.
 alter table public.email_suppressions enable row level security;
 revoke all on public.email_suppressions from anon, authenticated;
+grant select, insert, update, delete on public.email_suppressions to service_role;
 drop policy if exists email_suppressions_service_role on public.email_suppressions;
 create policy email_suppressions_service_role on public.email_suppressions
   for all to service_role using (true) with check (true);
@@ -47,4 +48,4 @@ create policy email_suppressions_service_role on public.email_suppressions
 -- alter table public.notification_outbox drop column if exists provider_message_id;
 -- alter table public.notification_outbox drop column if exists provider;
 
-do $$ begin if to_regprocedure('public.app_sql_ledger_record(text,text)') is not null then perform public.app_sql_ledger_record('email-delivery.sql', 'sha256:e44e22abc1b9aad329c098451abf1d534898402d6ea9dfd1cb17673120e570ad'); end if; end $$; -- sql-ledger:self
+do $$ begin if to_regprocedure('public.app_sql_ledger_record(text,text)') is not null then perform public.app_sql_ledger_record('email-delivery.sql', 'sha256:9559c4462d728811da67491e2e84176415e83244827bfe980b6b6198229b1d50'); end if; end $$; -- sql-ledger:self

@@ -29,8 +29,17 @@ function makeAdminClient(row: Record<string, unknown> | null) {
       Promise.resolve({ data: row ? { id: row.id } : null, error: null })
     ),
   };
+  const empty = {
+    select: vi.fn(() => empty),
+    eq: vi.fn(() => empty),
+    maybeSingle: vi.fn(() => Promise.resolve({ data: null, error: null })),
+  };
   return {
-    from: vi.fn(() => query),
+    from: vi.fn((table: string) =>
+      table === "notification_preferences" || table === "email_suppressions"
+        ? empty
+        : query
+    ),
     auth: {
       admin: {
         getUserById: vi.fn(() =>

@@ -11,6 +11,10 @@ import {
   RPC_CROSS_TENANT_CASE_IDS,
 } from "./benchmark/db-security-cases";
 import { SQL_LEDGER_CASE_IDS } from "./benchmark/sql-ledger-cases";
+import {
+  EMAIL_PREFERENCE_CASE_IDS,
+  OUTBOX_DELIVERY_CASE_IDS,
+} from "./benchmark/email-delivery-cases";
 import { evaluateGates } from "./gates";
 import { runBenchmark } from "./runner";
 
@@ -144,7 +148,9 @@ describe("versioned autonomy benchmark", () => {
           routeEventCases.length +
           SQL_LEDGER_CASE_IDS.length +
           DB_SECURITY_CASE_IDS.length +
-          RPC_CROSS_TENANT_CASE_IDS.length
+          RPC_CROSS_TENANT_CASE_IDS.length +
+          OUTBOX_DELIVERY_CASE_IDS.length +
+          EMAIL_PREFERENCE_CASE_IDS.length
       );
       expect(
         Object.values(report.suites).every((suite) => suite.failed === 0)
@@ -234,6 +240,8 @@ describe("versioned autonomy benchmark", () => {
               "sql_ledger_matches_schema",
               "no_anon_security_definer",
               "rpc_rejects_cross_tenant",
+              "outbox_delivers_once",
+              "email_respects_preferences",
             ].includes(item.name)
         )
         .map((item) => item.name)

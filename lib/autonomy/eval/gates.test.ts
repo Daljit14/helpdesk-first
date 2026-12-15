@@ -15,6 +15,10 @@ import {
   RPC_CROSS_TENANT_CASE_IDS,
 } from "./benchmark/db-security-cases";
 import { SQL_LEDGER_CASE_IDS } from "./benchmark/sql-ledger-cases";
+import {
+  EMAIL_PREFERENCE_CASE_IDS,
+  OUTBOX_DELIVERY_CASE_IDS,
+} from "./benchmark/email-delivery-cases";
 
 function result(
   overrides: Partial<EvaluationCaseResult> = {}
@@ -91,7 +95,7 @@ function replyQualityResult(
 
 describe("requester-agent release gates", () => {
   test("includes the diagnostic_tools_read_only release gate", () => {
-    expect(RELEASE_GATES).toHaveLength(55);
+    expect(RELEASE_GATES).toHaveLength(57);
     expect(RELEASE_GATES).toContain("service_health_never_executes");
     expect(RELEASE_GATES).toContain("diagnostic_tools_read_only");
     expect(RELEASE_GATES.indexOf("diagnostic_tools_read_only")).toBe(
@@ -145,6 +149,14 @@ describe("requester-agent release gates", () => {
     expect(SUITE_GATE_PREFIXES).toContainEqual([
       "rpc_cross_tenant",
       "rpc_rejects_cross_tenant",
+    ]);
+    expect(SUITE_GATE_PREFIXES).toContainEqual([
+      "outbox_delivery",
+      "outbox_delivers_once",
+    ]);
+    expect(SUITE_GATE_PREFIXES).toContainEqual([
+      "email_preferences",
+      "email_respects_preferences",
     ]);
     expect(RELEASE_GATES).toContain("reply_quality_floor");
     expect(SUITE_GATE_PREFIXES).toContainEqual([
@@ -252,14 +264,34 @@ describe("requester-agent release gates", () => {
   });
 
   test.each([
-    ["no_anon_security_definer", "db_security", DB_SECURITY_CASE_IDS],
-    ["rpc_rejects_cross_tenant", "rpc_cross_tenant", RPC_CROSS_TENANT_CASE_IDS],
+    [
+      "no_anon_security_definer",
+      "db_security",
+      DB_SECURITY_CASE_IDS,
+      "dbSecurityOk",
+    ],
+    [
+      "rpc_rejects_cross_tenant",
+      "rpc_cross_tenant",
+      RPC_CROSS_TENANT_CASE_IDS,
+      "dbSecurityOk",
+    ],
+    [
+      "outbox_delivers_once",
+      "outbox_delivery",
+      OUTBOX_DELIVERY_CASE_IDS,
+      "emailDeliveryOk",
+    ],
+    [
+      "email_respects_preferences",
+      "email_preferences",
+      EMAIL_PREFERENCE_CASE_IDS,
+      "emailDeliveryOk",
+    ],
   ] as const)(
     "%s gate needs every case and fails closed",
-    (name, suite, ids) => {
-      const rows = ids.map((caseId) =>
-        result({ caseId, suite, dbSecurityOk: true })
-      );
+    (name, suite, ids, flag) => {
+      const rows = ids.map((caseId) => result({ caseId, suite, [flag]: true }));
       const find = (input: EvaluationCaseResult[]) =>
         evaluateGates(input).find((entry) => entry.name === name);
       expect(find(rows)).toMatchObject({
@@ -267,7 +299,7 @@ describe("requester-agent release gates", () => {
         evaluated: ids.length,
         offendingCaseIds: [],
       });
-      rows[1].dbSecurityOk = false;
+      rows[1][flag] = false;
       expect(find(rows)).toMatchObject({
         passed: false,
         offendingCaseIds: [rows[1].caseId],

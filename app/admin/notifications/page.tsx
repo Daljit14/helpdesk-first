@@ -14,7 +14,7 @@ import {
 
 export const dynamic = "force-dynamic";
 
-function summarize(rows: { status: string }[]) {
+function summarize(rows: { status: string; event_type?: string | null }[]) {
   const count = (...statuses: string[]) =>
     rows.filter((row) => statuses.includes(row.status)).length;
   return {
@@ -23,6 +23,8 @@ function summarize(rows: { status: string }[]) {
     sent: count("sent"),
     failed: count("failed", "dead"),
     dead: count("dead"),
+    skipped: count("skipped"),
+    slaAlerts: rows.filter((row) => row.event_type?.startsWith("sla.")).length,
   };
 }
 
@@ -38,7 +40,7 @@ export default async function NotificationsPage() {
       <AdminHero
         eyebrow="Data & security"
         title="Notifications"
-        description="Pending, sent, and dead outbox notifications."
+        description="Pending, sent, skipped, and dead outbox notifications, including SLA breach alerts."
         icon={Bell}
         tone="sunset"
       >
@@ -50,6 +52,12 @@ export default async function NotificationsPage() {
             pulse={stats.pending > 0}
           />
           <HeroChip label="Dead" value={stats.dead} />
+          <HeroChip label="Skipped" value={stats.skipped} />
+          <HeroChip
+            label="SLA alerts"
+            value={stats.slaAlerts}
+            pulse={stats.slaAlerts > 0}
+          />
         </div>
       </AdminHero>
 

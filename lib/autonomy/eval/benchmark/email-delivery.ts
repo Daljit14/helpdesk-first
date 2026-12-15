@@ -239,10 +239,23 @@ const PREFERENCE_CHECKS: Record<
       ],
     });
     const result = await h.dispatch();
+    const recovery = harness(
+      emailRows(outbox()).map((row) => ({
+        ...row,
+        event_type: "identity.recovery_link",
+      })),
+      {
+        notification_preferences: [
+          { user_id: "u1", email_enabled: false, push_enabled: true },
+        ],
+      }
+    );
+    await recovery.dispatch();
     return (
       result.skipped === 1 &&
       h.emails.length === 0 &&
-      h.tables.notification_outbox[0].status === "skipped"
+      h.tables.notification_outbox[0].status === "skipped" &&
+      recovery.emails.length === 1
     );
   },
   email_prefs_suppressed_address_skipped: async () => {

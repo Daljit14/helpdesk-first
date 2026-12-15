@@ -61,6 +61,9 @@ export function outboxIdempotencyKey(rowId: string): string {
   return `notification-outbox/${rowId}`;
 }
 
+/** Requested account-security emails, sent even when updates are turned off. */
+const PREFERENCE_EXEMPT_EVENTS = new Set<string>(["identity.recovery_link"]);
+
 /**
  * Re-checks the recipient's preferences and the bounce/complaint suppression
  * list at send time, since either can change after the row was queued.
@@ -79,7 +82,11 @@ async function deliveryBlockedReason(
     email_enabled?: boolean | null;
     push_enabled?: boolean | null;
   } | null;
-  if (row.channel === "email" && pref?.email_enabled === false)
+  if (
+    row.channel === "email" &&
+    pref?.email_enabled === false &&
+    !PREFERENCE_EXEMPT_EVENTS.has(row.event_type ?? "")
+  )
     return "skipped:recipient turned off email";
   if (row.channel === "push" && pref?.push_enabled === false)
     return "skipped:recipient turned off push";

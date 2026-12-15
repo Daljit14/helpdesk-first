@@ -17,7 +17,7 @@ R4 ships switched off. Nothing sends until
 - `app/api/webhooks/email/route.ts` — Resend webhook. Verifies the Svix
   signature (`RESEND_WEBHOOK_SECRET`), then adds the address to
   `email_suppressions` after a permanent bounce or a spam complaint.
-  Soft bounces are ignored. Returns 404 while the secret is unset.
+  Temporary and undetermined bounces are ignored. Returns 404 while the secret is unset.
 - Templates (`lib/notifications/templates.ts`, `email-html.ts`): ticket
   created, staff reply, status change, "your step" reminder
   (`agent.user_step_pending`, D8.3), verification request, SLA breach.

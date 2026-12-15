@@ -278,12 +278,11 @@ const PREFERENCE_CHECKS: Record<
       },
       "evt_1"
     );
-    const soft = suppressionsFromResendEvent(
-      {
-        type: "email.bounced",
-        data: { ...data, bounce: { type: "Transient" } },
-      },
-      "evt_2"
+    const soft = ["Transient", "Temporary", "Undetermined"].flatMap((type) =>
+      suppressionsFromResendEvent(
+        { type: "email.bounced", data: { ...data, bounce: { type } } },
+        "evt_2"
+      )
     );
     const complaint = suppressionsFromResendEvent(
       { type: "email.complained", data },

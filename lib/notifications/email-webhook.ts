@@ -55,8 +55,8 @@ export function verifyResendWebhook({
 }
 
 /**
- * Permanent bounces and spam complaints suppress the address; transient
- * (soft) bounces do not. Other event types are ignored.
+ * Permanent bounces and spam complaints suppress the address; temporary,
+ * transient and undetermined bounces do not. Other event types are ignored.
  */
 export function suppressionsFromResendEvent(
   event: unknown,
@@ -75,7 +75,7 @@ export function suppressionsFromResendEvent(
   if (type === "email.complained") reason = "complaint";
   else if (type === "email.bounced") {
     const bounceType = data?.bounce?.type;
-    if (typeof bounceType === "string" && /transient|soft/i.test(bounceType))
+    if (typeof bounceType !== "string" || !/permanent|hard/i.test(bounceType))
       return [];
     reason = "bounce";
   } else return [];

@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { buildNotification } from "@/lib/notifications/templates";
 import { enqueueNotification } from "@/lib/notifications/enqueue";
+import { getEmailProvider } from "@/lib/notifications/email";
 import { redactAuditDetail } from "./audit/redact";
 import { auditVersions } from "./audit/versions";
 import { isAutonomyAlertsEnabled } from "./config";
@@ -8,9 +9,7 @@ import { isAutonomyAlertsEnabled } from "./config";
 type AlertAdmin = ReturnType<typeof createAdminClient>;
 
 export function isAlertingConfigured(): boolean {
-  return Boolean(
-    process.env.BREVO_API_KEY && process.env.NOTIFICATIONS_FROM_EMAIL
-  );
+  return Boolean(getEmailProvider() && process.env.NOTIFICATIONS_FROM_EMAIL);
 }
 
 export type SecurityAlertInput = {

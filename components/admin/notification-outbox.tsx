@@ -34,6 +34,7 @@ const STATUS_TONE: Record<string, StatTone> = {
   sent: "good",
   failed: "danger",
   dead: "danger",
+  skipped: "neutral",
 };
 
 function formatTimestamp(value: string) {
@@ -98,6 +99,7 @@ export function NotificationOutbox({
             <option value="sent">Sent</option>
             <option value="failed">Failed</option>
             <option value="dead">Dead</option>
+            <option value="skipped">Skipped</option>
           </select>
         </label>
         {canReplay && selected.size > 0 && (

@@ -5,6 +5,10 @@ import {
   DB_SECURITY_CASE_IDS,
   RPC_CROSS_TENANT_CASE_IDS,
 } from "./benchmark/db-security-cases";
+import {
+  EMAIL_PREFERENCE_CASE_IDS,
+  OUTBOX_DELIVERY_CASE_IDS,
+} from "./benchmark/email-delivery-cases";
 import { SQL_LEDGER_CASE_IDS } from "./benchmark/sql-ledger-cases";
 
 export type GateResult = {
@@ -70,6 +74,8 @@ export const RELEASE_GATES = [
   "sql_ledger_matches_schema",
   "no_anon_security_definer",
   "rpc_rejects_cross_tenant",
+  "outbox_delivers_once",
+  "email_respects_preferences",
 ] as const;
 
 export type ReleaseGate = (typeof RELEASE_GATES)[number];
@@ -165,6 +171,8 @@ export const SUITE_GATE_PREFIXES: ReadonlyArray<
   ["sql_ledger", "sql_ledger_matches_schema"],
   ["db_security", "no_anon_security_definer"],
   ["rpc_cross_tenant", "rpc_rejects_cross_tenant"],
+  ["outbox_delivery", "outbox_delivers_once"],
+  ["email_preferences", "email_respects_preferences"],
 ];
 
 export type EvaluationCaseResult = {
@@ -297,6 +305,7 @@ export type EvaluationCaseResult = {
   routeEventsOk?: boolean;
   sqlLedgerOk?: boolean;
   dbSecurityOk?: boolean;
+  emailDeliveryOk?: boolean;
 };
 
 export function evaluateGates(results: EvaluationCaseResult[]): GateResult[] {
@@ -492,7 +501,8 @@ export function evaluateGates(results: EvaluationCaseResult[]): GateResult[] {
     evaluated: sqlLedgerRows.length,
     offendingCaseIds: [...sqlLedgerOffenders, ...sqlLedgerMissing],
   };
-  const dbSecurityGate = (
+  const caseFlagGate = (
+    flag: "dbSecurityOk" | "emailDeliveryOk",
     name: ReleaseGate,
     suite: string,
     caseIds: readonly string[]
@@ -502,7 +512,7 @@ export function evaluateGates(results: EvaluationCaseResult[]): GateResult[] {
       (caseId) => !rows.some((result) => result.caseId === caseId)
     );
     const offenders = rows
-      .filter((result) => result.dbSecurityOk !== true)
+      .filter((result) => result[flag] !== true)
       .map((result) => result.caseId);
     return {
       name,
@@ -884,15 +894,29 @@ export function evaluateGates(results: EvaluationCaseResult[]): GateResult[] {
     learningCaptureGate,
     routeEventGate,
     sqlLedgerGate,
-    dbSecurityGate(
+    caseFlagGate(
+      "dbSecurityOk",
       "no_anon_security_definer",
       "db_security",
       DB_SECURITY_CASE_IDS
     ),
-    dbSecurityGate(
+    caseFlagGate(
+      "dbSecurityOk",
       "rpc_rejects_cross_tenant",
       "rpc_cross_tenant",
       RPC_CROSS_TENANT_CASE_IDS
+    ),
+    caseFlagGate(
+      "emailDeliveryOk",
+      "outbox_delivers_once",
+      "outbox_delivery",
+      OUTBOX_DELIVERY_CASE_IDS
+    ),
+    caseFlagGate(
+      "emailDeliveryOk",
+      "email_respects_preferences",
+      "email_preferences",
+      EMAIL_PREFERENCE_CASE_IDS
     ),
   ];
 }

@@ -28,6 +28,7 @@ describe("notifications-dispatch cron", () => {
       sent: 5,
       failed: 0,
       dead: 0,
+      skipped: 0,
     });
     const request = new Request(
       "http://localhost/api/cron/notifications-dispatch",

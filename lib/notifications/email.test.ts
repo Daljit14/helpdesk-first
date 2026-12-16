@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { sendEmail } from "./email";
+import { getEmailProvider, sendEmail } from "./email";
 
 describe("sendEmail", () => {
   afterEach(() => {
@@ -72,5 +72,81 @@ describe("sendEmail", () => {
     expect(body.subject).toBe("Ticket update");
     expect(body.textContent).toBe("plain body");
     expect(body.htmlContent).toBe("<p>plain body</p>");
+  });
+});
+
+describe("email providers", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    delete process.env.NOTIFICATIONS_EMAIL_PROVIDER;
+    delete process.env.BREVO_API_KEY;
+    delete process.env.RESEND_API_KEY;
+    delete process.env.NOTIFICATIONS_FROM_EMAIL;
+  });
+
+  test("selects the provider from env, defaulting to Brevo", () => {
+    expect(getEmailProvider({})).toBeNull();
+    expect(getEmailProvider({ RESEND_API_KEY: "r" })?.name).toBe("resend");
+    expect(
+      getEmailProvider({ RESEND_API_KEY: "r", BREVO_API_KEY: "b" })?.name
+    ).toBe("brevo");
+    expect(
+      getEmailProvider({
+        NOTIFICATIONS_EMAIL_PROVIDER: "resend",
+        RESEND_API_KEY: "r",
+        BREVO_API_KEY: "b",
+      })?.name
+    ).toBe("resend");
+    expect(
+      getEmailProvider({
+        NOTIFICATIONS_EMAIL_PROVIDER: "resend",
+        BREVO_API_KEY: "b",
+      })
+    ).toBeNull();
+    expect(
+      getEmailProvider({
+        NOTIFICATIONS_EMAIL_PROVIDER: "other",
+        BREVO_API_KEY: "b",
+      })
+    ).toBeNull();
+  });
+
+  test("Resend sends the idempotency key and returns the message id", async () => {
+    process.env.NOTIFICATIONS_EMAIL_PROVIDER = "resend";
+    process.env.RESEND_API_KEY = "re_key";
+    process.env.NOTIFICATIONS_FROM_EMAIL = "HelpDesk <help@example.org>";
+    const mockFetch = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ id: "msg_1" }))
+      .mockResolvedValueOnce(new Response(null, { status: 409 }))
+      .mockResolvedValueOnce(new Response(null, { status: 422 }));
+    vi.stubGlobal("fetch", mockFetch);
+    const input = {
+      to: "requester@example.com",
+      subject: "Ticket update",
+      text: "plain body",
+      html: "<p>plain body</p>",
+      idempotencyKey: "notification-outbox/n1",
+    };
+    expect(await sendEmail(input)).toEqual({
+      ok: true,
+      provider: "resend",
+      messageId: "msg_1",
+    });
+    const [url, init] = mockFetch.mock.calls[0];
+    expect(url).toBe("https://api.resend.com/emails");
+    expect(init.headers).toMatchObject({
+      Authorization: "Bearer re_key",
+      "Idempotency-Key": "notification-outbox/n1",
+    });
+    expect(JSON.parse(init.body as string)).toEqual({
+      from: "HelpDesk <help@example.org>",
+      to: ["requester@example.com"],
+      subject: "Ticket update",
+      text: "plain body",
+      html: "<p>plain body</p>",
+    });
+    expect((await sendEmail(input)).error).toBe("retryable:resend 409");
+    expect((await sendEmail(input)).error).toBe("permanent:resend 422");
   });
 });

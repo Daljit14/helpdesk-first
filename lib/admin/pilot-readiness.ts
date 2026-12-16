@@ -252,7 +252,8 @@ export async function computePilotReadiness(
     {
       label: "Alert email configured",
       ready: isAlertingConfigured(),
-      reason: "BREVO_API_KEY and NOTIFICATIONS_FROM_EMAIL are required.",
+      reason:
+        "An email provider key (RESEND_API_KEY or BREVO_API_KEY) and NOTIFICATIONS_FROM_EMAIL are required.",
     },
     {
       label: "Latest benchmark report",

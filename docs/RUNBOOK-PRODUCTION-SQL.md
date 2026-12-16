@@ -33,6 +33,7 @@ Pending as of this runbook (files added since the ledger, in order):
 | 61  | `ticket-route-events.sql`   | `sha256:b29056f8f8cf6370a9b504544e241f54d45d25ab40fc8de21ae393790e20971f` | Drops `ticket_route_events` (routing history). Review before running.                              |
 | 62  | `smart-intake-events.sql`   | `sha256:9320f0eb0586d65bfe345c839f24ca77142cce7d17d8615e9e12093df6f2bab0` | Re-add the old event-type check from `wave-1-2-remediation.sql`; delete rows with new types first. |
 | 63  | `db-security-hardening.sql` | `sha256:57119ee74273b0d6e59edac9cf1e7481bf9f732e69a815e45cb8be8ab955a64c` | Re-grant / reset per `SETUP-NOTES-R1.md`; brings the advisor warnings back.                        |
+| 64  | `email-delivery.sql`        | `sha256:9559c4462d728811da67491e2e84176415e83244827bfe980b6b6198229b1d50` | Drops `email_suppressions` (bounce list) and the provider columns; `skipped` rows become `dead`.   |
 
 Each file ends with commented rollback statements; the column above is a
 summary. A test fails if this table drifts from `lib/sql-ledger/order.ts`
@@ -123,7 +124,9 @@ When every file is done:
 2. After `db-security-hardening.sql`: Supabase → Advisors → Security
    shows 0 "Function Search Path Mutable" and 0 security-definer warnings
    for `anon`.
-3. Smoke test on the live site: sign in, open a ticket from the requester
+3. After `email-delivery.sql`: `select count(*) from public.email_suppressions`
+   returns 0 rows without error.
+4. Smoke test on the live site: sign in, open a ticket from the requester
    portal, open the admin queue, send one assistant message.
 
 ## 5. Roll back

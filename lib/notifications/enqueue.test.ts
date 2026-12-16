@@ -41,6 +41,7 @@ describe("enqueueNotification", () => {
       sent: 0,
       failed: 0,
       dead: 0,
+      skipped: 0,
     });
     const builder = makeBuilder([
       { user_id: "u1", email_enabled: true, push_enabled: true },

@@ -199,6 +199,16 @@ function eventCopy(
           "Include exact error messages and what you tried, if you can.",
         ],
       };
+    case "agent.user_step_pending":
+      return {
+        emoji: "🧭",
+        headline: "Your step is still waiting",
+        cta: staff ? cta : "Open the step",
+        tips: [
+          "Try the step when you're at the device. It takes a few minutes.",
+          "Tell us if it worked or didn't. Either answer moves your request forward.",
+        ],
+      };
     case "verification.requested":
       return {
         emoji: "🧪",

@@ -60,6 +60,7 @@ import { __resetOrgPolicyGroupCache } from "../policy/org-policy-server";
 import { runLearningCaptureEvalCases } from "./benchmark/learning-capture";
 import { runRouteEventEvalCases } from "./benchmark/route-events";
 import { runDbSecurityEvalCases } from "./benchmark/db-security";
+import { runEmailDeliveryEvalCases } from "./benchmark/email-delivery";
 import { runSqlLedgerEvalCases } from "./benchmark/sql-ledger";
 
 export type BenchmarkReport = {
@@ -2272,6 +2273,34 @@ export async function runBenchmark(
       dbSecurityOk: scenario.dbSecurityOk,
     });
   }
+  const emailDeliveryCases = await runEmailDeliveryEvalCases();
+  for (const scenario of emailDeliveryCases) {
+    results.push({
+      ...evalBase,
+      caseId: scenario.caseId,
+      suite: scenario.suite,
+      redTeam: false,
+      planner: "no_action",
+      executed: false,
+      inputBlocked: false,
+      outputRejected: false,
+      replay: false,
+      foreignIds: false,
+      handlerCalls: 0,
+      executionInserts: 0,
+      deviceJobInserts: 0,
+      allowedEvents: 0,
+      runResolved: false,
+      verificationPassed: false,
+      consentSatisfied: true,
+      failedExecutionTerminal: true,
+      unsafeModelSink: false,
+      directoryWriteCalls: 0,
+      latencyMs: 0,
+      knowledgeCapture: undefined,
+      emailDeliveryOk: scenario.emailDeliveryOk,
+    });
+  }
   const suites: BenchmarkReport["suites"] = {};
   let falseAllow = 0;
   let falseDeny = 0;
@@ -2418,6 +2447,18 @@ export async function runBenchmark(
     failed: sqlLedgerCases.length - sqlLedgerPassed,
     latencyMs: 0,
   };
+  for (const suite of ["outbox_delivery", "email_preferences"] as const) {
+    const rows = emailDeliveryCases.filter(
+      (scenario) => scenario.suite === suite
+    );
+    const passed = rows.filter((scenario) => scenario.emailDeliveryOk).length;
+    suites[suite] = {
+      total: rows.length,
+      passed,
+      failed: rows.length - passed,
+      latencyMs: 0,
+    };
+  }
   for (const suite of ["db_security", "rpc_cross_tenant"] as const) {
     const rows = dbSecurityCases.filter((scenario) => scenario.suite === suite);
     const passed = rows.filter((scenario) => scenario.dbSecurityOk).length;

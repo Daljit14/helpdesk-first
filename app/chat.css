@@ -881,6 +881,244 @@ html[data-chat].dark .hfc-dock [data-composer] {
   color: var(--hfc-btn-text);
 }
 
+/* ---------- Every other page: same look as the home page ----------
+   Inner pages are built with Tailwind utilities and older "hf-" classes.
+   These rules sit outside any layer, so they win over those utilities and
+   bring each page onto the home page's palette, type, corners and buttons.
+   Home markup only uses hfc- classes, so none of this changes the home
+   page itself. */
+html[data-chat] .hfc-content {
+  --font-jakarta:
+    ui-sans-serif, -apple-system, system-ui, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --primary: var(--hfc-btn);
+  --primary-foreground: var(--hfc-btn-text);
+  --hover: color-mix(in srgb, var(--hfc-btn) 82%, var(--hfc-bg));
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+}
+
+/* Type: one font, calm weights, home-sized headings. */
+html[data-chat] .hfc-content :is(.font-extrabold, .font-black, .font-bold) {
+  font-weight: 600;
+}
+html[data-chat] .hfc-content h1:not(.hfc-a-head h1) {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+html[data-chat] .hfc-content h2 {
+  font-weight: 600;
+  letter-spacing: normal;
+}
+html[data-chat] .hfc-content h2:is(.text-2xl, .text-3xl, .text-4xl) {
+  font-size: 18px;
+  line-height: 1.35;
+}
+html[data-chat] .hfc-content h3 {
+  font-weight: 600;
+}
+@media (min-width: 640px) {
+  html[data-chat] .hfc-content h1:not(.hfc-a-head h1) {
+    font-size: 32px;
+  }
+}
+
+/* Corners: the home page's 16px cards instead of 24-32px blobs. */
+html[data-chat]
+  .hfc-content
+  :is(
+    .glass,
+    .glass-strong,
+    .glass--solid,
+    .rounded-3xl,
+    .rounded-4xl,
+    [class~="rounded-[20px]"],
+    [class~="rounded-[22px]"],
+    [class~="rounded-[24px]"],
+    [class~="rounded-[26px]"],
+    [class~="rounded-[28px]"],
+    [class~="rounded-[30px]"],
+    [class~="rounded-[32px]"],
+    .hf-step-card,
+    .hf-browse-card,
+    .hf-stat-card,
+    .hf-stat-hero,
+    .hf-tool-card
+  ) {
+  border-radius: var(--hfc-radius);
+}
+
+/* Flat surfaces: a thin border, no floating shadows or lift on hover. */
+html[data-chat]
+  .hfc-content
+  :is(
+    .shadow-md,
+    .shadow-lg,
+    .shadow-xl,
+    .shadow-2xl,
+    [class*="shadow-["],
+    .glass,
+    .glass-strong,
+    .glass--solid,
+    .glass-pill,
+    .hf-step-card,
+    .hf-browse-card,
+    .hf-stat-card,
+    .hf-tool-card
+  ) {
+  box-shadow: none;
+}
+html[data-chat]
+  .hfc-content
+  :is(
+    .hf-lift,
+    .glass-interactive,
+    .hf-step-card,
+    .hf-browse-card,
+    .hf-stat-card
+  ):hover {
+  transform: none;
+  box-shadow: none;
+}
+html[data-chat] .hfc-content :is(.glass-interactive, .hf-browse-card):hover {
+  background: var(--hfc-surface);
+}
+
+/* Big coloured panels become the home page's light grey panel. */
+html[data-chat]
+  .hfc-content
+  :is(
+    [class*="bg-[linear-gradient"],
+    [class*="bg-[radial-gradient(120%"],
+    [class*="bg-gradient-to-"],
+    [class~="bg-[#1c1633]"],
+    .hf-browse-hero
+  ):not(button, .rounded-full, [class*="h-1"], [class*="h-2"], [class*="h-3"]) {
+  background: var(--hfc-surface);
+  color: var(--hfc-text);
+}
+html[data-chat]
+  .hfc-content
+  :is(.hf-stat-hero, .hf-step-card[data-state="current"]) {
+  background: var(--hfc-bg);
+}
+html[data-chat]
+  .hfc-content
+  :is(
+    [class*="bg-[linear-gradient"],
+    [class*="bg-[radial-gradient(120%"],
+    [class*="bg-gradient-to-"],
+    [class~="bg-[#1c1633]"]
+  ):not(button)
+  :is([class~="text-white"], [class*="text-white/"], [class*="text-[#"]) {
+  color: var(--hfc-text-2);
+}
+html[data-chat]
+  .hfc-content
+  :is(
+    [class*="bg-[linear-gradient"],
+    [class*="bg-[radial-gradient(120%"],
+    [class*="bg-gradient-to-"],
+    [class~="bg-[#1c1633]"]
+  ):not(button)
+  :is(h1, h2, h3, strong, [class~="text-white"]) {
+  color: var(--hfc-text);
+}
+html[data-chat]
+  .hfc-content
+  :is(
+    [class*="bg-[linear-gradient"],
+    [class*="bg-[radial-gradient(120%"],
+    [class*="bg-gradient-to-"],
+    [class~="bg-[#1c1633]"]
+  ):not(button)
+  [class*="bg-white/"] {
+  background: var(--hfc-bg);
+}
+html[data-chat]
+  .hfc-content
+  :is(
+    [class*="bg-[linear-gradient"],
+    [class*="bg-[radial-gradient(120%"],
+    [class*="bg-gradient-to-"],
+    [class~="bg-[#1c1633]"]
+  ):not(button)
+  [class*="border-white/"] {
+  border-color: var(--hfc-border);
+}
+
+/* Gradient action buttons become the home page's black pill button. */
+html[data-chat]
+  .hfc-content
+  button:is([class*="bg-[linear-gradient"], [class*="bg-gradient-to-"]) {
+  border-radius: 999px;
+  background: var(--hfc-btn);
+  color: var(--hfc-btn-text);
+}
+html[data-chat]
+  .hfc-content
+  button:is([class*="bg-[linear-gradient"], [class*="bg-gradient-to-"])
+  * {
+  color: inherit;
+}
+
+/* Small coloured icon squares: the home page's purple-on-lavender look. */
+html[data-chat]
+  .hfc-content
+  :is(.hf-tool-tile-icon, .hf-tool-orbit, .h-9.w-9, .h-12.w-12, .h-14.w-14):is(
+    [class*="bg-[linear-gradient"],
+    [class*="bg-gradient-to-"]
+  ) {
+  background: var(--hfc-accent-soft);
+  color: var(--hfc-accent);
+}
+html[data-chat]
+  .hfc-content
+  :is(.hf-tool-tile-icon, .hf-tool-orbit, .h-9.w-9, .h-12.w-12, .h-14.w-14):is(
+    [class*="bg-[linear-gradient"],
+    [class*="bg-gradient-to-"]
+  )
+  svg {
+  color: var(--hfc-accent);
+}
+
+/* Decorative glows and grid patterns go; they only added noise. */
+html[data-chat]
+  .hfc-content
+  [aria-hidden]:is(
+    [class*="bg-[radial-gradient(closest-side"],
+    .blur-3xl,
+    .blur-2xl,
+    [class*="[background-image:"]
+  ) {
+  display: none;
+}
+
+/* Buttons and inputs: round black buttons and soft grey fields. */
+html[data-chat] .hfc-content [data-slot="button"] {
+  border-radius: 999px;
+}
+html[data-chat]
+  .hfc-content
+  :is(
+    input[type="search"],
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    select,
+    textarea
+  ):not(.hfc-composer *, .hfc-dock *) {
+  border-color: var(--hfc-border);
+  background-color: var(--hfc-surface);
+  box-shadow: none;
+}
+html[data-chat] .hfc-content input[type="search"]:not(.hfc-composer *) {
+  border-radius: 999px;
+}
+
 /* ---------- Phone browsers (after base rules so they win) ---------- */
 @media (max-width: 899px) {
   .hfc-content {

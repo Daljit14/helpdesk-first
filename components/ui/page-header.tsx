@@ -20,11 +20,11 @@ export function PageHeader({
       )}
     >
       <div>
-        <h1 className="text-4xl font-extrabold tracking-tight sm:text-[2.6rem] sm:leading-[1.08]">
+        <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.01em] sm:text-[32px]">
           {title}
         </h1>
         {description && (
-          <p className="mt-2.5 max-w-2xl text-[15px] text-muted-foreground">
+          <p className="mt-2 max-w-2xl text-[15px] text-muted-foreground">
             {description}
           </p>
         )}

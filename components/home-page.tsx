@@ -354,16 +354,15 @@ export function HomePage({
               onSubmit={handleSearchSubmit}
               placeholder="Describe your problem…"
               onClear={clearFilters}
-              appearance="hero"
             />
-            <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px] font-bold text-white/85">
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm text-muted-foreground">
               <span>Try:</span>
               {QUICK_SEARCHES.map((term) => (
                 <button
                   key={term}
                   type="button"
                   onClick={() => applyQuickSearch(term)}
-                  className="min-h-9 rounded-full border border-white/35 bg-white/15 px-3.5 text-white backdrop-blur transition-all hover:-translate-y-0.5 hover:bg-white hover:text-[#3b1fa8]"
+                  className="min-h-9 rounded-full border border-border px-3.5 transition-colors hover:bg-muted hover:text-foreground"
                 >
                   {term}
                 </button>
@@ -438,31 +437,29 @@ export function HomePage({
           {process.env.NEXT_PUBLIC_AI_ENABLED === "true" && (
             <Link
               href="/assistant"
-              className="hf-lift group relative flex items-center gap-4 overflow-hidden rounded-[24px] border border-primary/20 bg-[linear-gradient(120deg,#1c1633,#2c2350_55%,#3b2a8f)] p-5 text-left text-white"
+              className="group flex items-center gap-4 rounded-[20px] bg-muted p-5 text-left transition-colors hover:bg-[var(--hfc-surface-2,var(--muted))]"
             >
-              <span
-                aria-hidden
-                className="pointer-events-none absolute -right-10 -top-16 h-44 w-44 rounded-full bg-[radial-gradient(closest-side,rgb(185_162_255/0.35),transparent)]"
-              />
-              <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/20">
-                <span aria-hidden className="absolute inset-0 rounded-2xl" />
-                <Bot className="h-6 w-6 text-[#c9b8ff]" aria-hidden />
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-background">
+                <Bot
+                  className="h-5 w-5 text-[var(--hfc-accent,var(--primary))]"
+                  aria-hidden
+                />
               </span>
-              <span className="relative min-w-0 flex-1">
-                <span className="block text-base font-extrabold">
+              <span className="min-w-0 flex-1">
+                <span className="block text-base font-semibold">
                   Not sure where to start? Ask the Support Assistant
                 </span>
-                <span className="mt-1 block text-sm text-[#cfc6ea]">
+                <span className="mt-0.5 block text-sm text-muted-foreground">
                   Describe the problem in plain words and get routed to the
                   right guide.
                 </span>
               </span>
-              <span className="relative hidden items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-extrabold text-[#3b2a8f] transition-transform group-hover:translate-x-1 sm:inline-flex">
+              <span className="hidden items-center gap-1.5 rounded-full bg-foreground px-4 py-2 text-sm font-semibold text-background sm:inline-flex">
                 <Sparkles className="h-4 w-4" aria-hidden />
                 Ask now
               </span>
               <ChevronRight
-                className="relative h-5 w-5 shrink-0 text-white/80 sm:hidden"
+                className="h-5 w-5 shrink-0 text-muted-foreground sm:hidden"
                 aria-hidden
               />
             </Link>
@@ -708,22 +705,25 @@ export function HomePage({
             {process.env.NEXT_PUBLIC_AI_ENABLED === "true" && (
               <Link
                 href="/assistant"
-                className="hf-lift group relative mt-5 flex items-center gap-4 overflow-hidden rounded-[24px] bg-[#1c1633] p-5 text-left text-white dark:bg-[#2c2350]"
+                className="group mt-5 flex items-center gap-4 rounded-[20px] bg-muted p-5 text-left transition-colors hover:bg-[var(--hfc-surface-2,var(--muted))]"
               >
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/10">
-                  <Bot className="h-6 w-6 text-[#c9b8ff]" aria-hidden />
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-background">
+                  <Bot
+                    className="h-5 w-5 text-[var(--hfc-accent,var(--primary))]"
+                    aria-hidden
+                  />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-base font-extrabold">
+                  <span className="block text-base font-semibold">
                     Not sure where to start? Ask the Support Assistant
                   </span>
-                  <span className="mt-1 block text-sm text-[#cfc6ea]">
+                  <span className="mt-0.5 block text-sm text-muted-foreground">
                     Describe the problem in plain words and get routed to the
                     right guide.
                   </span>
                 </span>
                 <ChevronRight
-                  className="h-5 w-5 shrink-0 text-white/80 transition-transform group-hover:translate-x-1"
+                  className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1"
                   aria-hidden
                 />
               </Link>

@@ -955,6 +955,8 @@ html[data-chat]
 html[data-chat]
   .hfc-content
   :is(
+    .shadow,
+    .shadow-sm,
     .shadow-md,
     .shadow-lg,
     .shadow-xl,
@@ -1013,7 +1015,10 @@ html[data-chat]
     [class*="bg-gradient-to-"],
     [class~="bg-[#1c1633]"]
   ):not(button)
-  :is([class~="text-white"], [class*="text-white/"], [class*="text-[#"]) {
+  :is([class~="text-white"], [class*="text-white/"], [class*="text-[#"]):not(
+    button,
+    button *
+  ) {
   color: var(--hfc-text-2);
 }
 html[data-chat]
@@ -1117,6 +1122,94 @@ html[data-chat]
 }
 html[data-chat] .hfc-content input[type="search"]:not(.hfc-composer *) {
   border-radius: 999px;
+}
+
+/* Dials and charts drawn for dark panels: re-ink them for the light panel. */
+html[data-chat] .hfc-content [stroke^="rgb(255 255 255"] {
+  stroke: color-mix(in srgb, var(--hfc-text) 14%, transparent);
+}
+html[data-chat]
+  .hfc-content
+  :is([stroke="#ffffff"], [stroke="#fff"], [stroke="white"]) {
+  stroke: var(--hfc-bg);
+}
+
+/* Cards: no coloured glow blobs, top stripes or wobbling icons. */
+html[data-chat] .hfc-content .hf-browse-card::before {
+  display: none;
+}
+html[data-chat] .hfc-content .hf-browse-card > [aria-hidden].absolute.top-0 {
+  display: none;
+}
+html[data-chat] .hfc-content .hf-browse-card:hover {
+  border-color: var(--hfc-border);
+}
+html[data-chat] .hfc-content .hf-browse-card:hover .hf-cat-icon {
+  transform: none;
+}
+html[data-chat] .hfc-content .hf-browse-card:hover .hf-browse-go {
+  transform: none;
+  background: var(--hfc-btn);
+  color: var(--hfc-btn-text);
+}
+
+/* Guide steps: black and grey like the home page, not purple gradients. */
+html[data-chat] .hfc-content .hf-step-badge {
+  font-weight: 600;
+}
+html[data-chat] .hfc-content .hf-step-badge[data-state="current"] {
+  background: var(--hfc-btn);
+  color: var(--hfc-btn-text);
+  transform: none;
+}
+html[data-chat] .hfc-content .hf-step-badge[data-state="done"] {
+  background: var(--hfc-accent-soft);
+  color: var(--hfc-accent);
+}
+html[data-chat] .hfc-content .hf-step-dot[data-state="current"] {
+  background: var(--hfc-btn);
+  color: var(--hfc-btn-text);
+}
+html[data-chat] .hfc-content .hf-step-dot[data-state="done"] {
+  background: var(--hfc-accent-soft);
+  color: var(--hfc-accent);
+}
+html[data-chat] .hfc-content .hf-step-rail > span {
+  background: var(--hfc-text-3);
+}
+html[data-chat] .hfc-content :is(.hf-step-btn, .hf-asst-chip) {
+  border-radius: 999px;
+}
+html[data-chat] .hfc-content .hf-step-btn[data-variant="primary"],
+html[data-chat] .hfc-content .hf-step-solve {
+  background: var(--hfc-btn);
+  color: var(--hfc-btn-text);
+  box-shadow: none;
+}
+html[data-chat] .hfc-content .hf-step-card[data-state="current"] {
+  border-color: var(--hfc-text-3);
+  box-shadow: none;
+}
+html[data-chat] .hfc-content .hf-step-trophy {
+  background: var(--hfc-ok);
+  box-shadow: none;
+}
+
+/* Small round gradient badges (step numbers, avatars aside) go black. */
+html[data-chat]
+  .hfc-content
+  .rounded-full:is(
+    [class*="bg-[linear-gradient"],
+    [class*="bg-gradient-to-"]
+  ):not([class*="h-full"], [class*="h-1"], [class*="h-2"]) {
+  background: var(--hfc-btn);
+  color: var(--hfc-btn-text);
+}
+
+/* Sign-up and sign-in titles: plain text, not a purple gradient. */
+html[data-chat] .hfc-content .hf-auth-title {
+  background: none;
+  color: var(--hfc-text);
 }
 
 /* ---------- Phone browsers (after base rules so they win) ---------- */

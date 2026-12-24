@@ -1,13 +1,14 @@
-import { createClient } from "@/lib/supabase/client";
+import {
+  createTicketAttachmentUpload,
+  signTicketAttachmentUrl,
+} from "@/app/actions/uploads";
+import {
+  ALLOWED_ATTACHMENT_TYPES,
+  MAX_ATTACHMENT_BYTES,
+} from "@/lib/attachments/constants";
+import { sendUpload } from "@/lib/attachments/send-upload";
 
-export const TICKET_ATTACHMENTS_BUCKET = "ticket-attachments";
-export const MAX_ATTACHMENT_BYTES = 5_000_000; // 5 MB
-export const ALLOWED_ATTACHMENT_TYPES = [
-  "image/png",
-  "image/jpeg",
-  "image/webp",
-  "application/pdf",
-];
+export { ALLOWED_ATTACHMENT_TYPES, MAX_ATTACHMENT_BYTES };
 
 const EXTENSIONS: Record<string, string> = {
   "image/png": "png",
@@ -43,33 +44,23 @@ export async function uploadTicketAttachment(
     return { ok: false, error: "File must be 5 MB or smaller." };
   }
 
-  const supabase = createClient();
   const path = buildTicketAttachmentPath(userId, file);
   if (!path) return { ok: false, error: "Could not prepare upload." };
 
-  const { error } = await supabase.storage
-    .from(TICKET_ATTACHMENTS_BUCKET)
-    .upload(path, file, { upsert: false });
-
-  if (error) return { ok: false, error: "Upload failed. Try again." };
+  const upload = await createTicketAttachmentUpload(path, file.type);
+  if (!upload || !(await sendUpload(upload, file))) {
+    return { ok: false, error: "Upload failed. Try again." };
+  }
   return { ok: true, path };
 }
 
 /**
  * The bucket is private, so viewing an attachment requires a short-lived
- * signed URL. Supabase Storage still enforces the bucket's RLS policy on
- * this call, so a user can only ever get a signed URL for a path under
- * their own folder — even if a ticket somehow referenced someone else's
- * path.
+ * signed URL. The server signs only paths under the signed-in user's own
+ * folder, even if a ticket somehow referenced someone else's path.
  */
 export async function getTicketAttachmentUrl(
   path: string
 ): Promise<string | null> {
-  const supabase = createClient();
-  const { data, error } = await supabase.storage
-    .from(TICKET_ATTACHMENTS_BUCKET)
-    .createSignedUrl(path, 3600);
-
-  if (error || !data) return null;
-  return data.signedUrl;
+  return signTicketAttachmentUrl(path);
 }

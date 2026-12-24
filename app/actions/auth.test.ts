@@ -27,8 +27,8 @@ afterEach(() => {
 
 describe("loginAction", () => {
   test("requires Turnstile when configured", async () => {
-    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
-    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon-key");
+    vi.stubEnv("AMPLIFY_BACKEND_URL", "https://backend.example");
+    vi.stubEnv("AMPLIFY_BACKEND_PUBLISHABLE_KEY", "publishable-key");
     vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "site-key");
     const formData = new FormData();
     formData.set("email", "user@example.com");
@@ -46,8 +46,8 @@ describe("loginAction", () => {
       error: null,
     });
     mocks.createClient.mockResolvedValue({ auth: { signUp } });
-    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
-    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon-key");
+    vi.stubEnv("AMPLIFY_BACKEND_URL", "https://backend.example");
+    vi.stubEnv("AMPLIFY_BACKEND_PUBLISHABLE_KEY", "publishable-key");
     vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "site-key");
     const formData = new FormData();
     formData.set("email", "user@example.com");
@@ -79,8 +79,8 @@ describe("loginAction", () => {
   test("requires full name and terms before calling Supabase", async () => {
     const signUp = vi.fn();
     mocks.createClient.mockResolvedValue({ auth: { signUp } });
-    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
-    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon-key");
+    vi.stubEnv("AMPLIFY_BACKEND_URL", "https://backend.example");
+    vi.stubEnv("AMPLIFY_BACKEND_PUBLISHABLE_KEY", "publishable-key");
     vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "");
     const formData = new FormData();
     formData.set("email", "user@example.com");
@@ -104,8 +104,8 @@ describe("loginAction", () => {
         }),
       },
     });
-    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
-    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon-key");
+    vi.stubEnv("AMPLIFY_BACKEND_URL", "https://backend.example");
+    vi.stubEnv("AMPLIFY_BACKEND_PUBLISHABLE_KEY", "publishable-key");
     const formData = new FormData();
     formData.set("email", "user@example.com");
     formData.set("password", "Password1");
@@ -135,8 +135,8 @@ describe("loginAction", () => {
       },
       rpc,
     });
-    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
-    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon-key");
+    vi.stubEnv("AMPLIFY_BACKEND_URL", "https://backend.example");
+    vi.stubEnv("AMPLIFY_BACKEND_PUBLISHABLE_KEY", "publishable-key");
 
     const formData = new FormData();
     formData.set("email", "user@example.com");
@@ -176,8 +176,8 @@ describe("verifySignupCodeAction", () => {
         insert: vi.fn().mockResolvedValue({ error: null }),
       })),
     });
-    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
-    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon-key");
+    vi.stubEnv("AMPLIFY_BACKEND_URL", "https://backend.example");
+    vi.stubEnv("AMPLIFY_BACKEND_PUBLISHABLE_KEY", "publishable-key");
     const formData = new FormData();
     formData.set("email", "user@example.com");
     formData.set("code", "123456");
@@ -194,8 +194,8 @@ describe("verifySignupCodeAction", () => {
   });
 
   test("rejects an invalid signup code", async () => {
-    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
-    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon-key");
+    vi.stubEnv("AMPLIFY_BACKEND_URL", "https://backend.example");
+    vi.stubEnv("AMPLIFY_BACKEND_PUBLISHABLE_KEY", "publishable-key");
     const formData = new FormData();
     formData.set("email", "user@example.com");
     formData.set("code", "12345");

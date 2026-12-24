@@ -9,21 +9,18 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { TicketsTable } from "./tickets-table";
 
 const mocks = vi.hoisted(() => ({
-  createClient: vi.fn(),
-  removeChannel: vi.fn(),
+  countMyAttachments: vi.fn(),
   replace: vi.fn(),
   listMyTickets: vi.fn(),
   search: "",
 }));
 
-vi.mock("@/lib/supabase/client", () => ({
-  createClient: mocks.createClient,
-}));
 vi.mock("@/lib/supabase/storage", () => ({
   getTicketAttachmentUrl: vi.fn(),
 }));
 vi.mock("@/app/actions/tickets", () => ({
   listMyTickets: mocks.listMyTickets,
+  countMyAttachments: mocks.countMyAttachments,
 }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/tickets",
@@ -42,35 +39,9 @@ const initialTicket = {
   resolver_type: "unassigned",
 };
 
-function setupClient() {
-  const builder = {
-    select: vi.fn(() => builder),
-    eq: vi.fn(() => builder),
-    order: vi.fn().mockResolvedValue({
-      data: [{ ...initialTicket, status: "Resolved" }],
-      error: null,
-    }),
-  };
-  const channel = {
-    on: vi.fn(() => channel),
-    subscribe: vi.fn((callback: (status: string) => void) => {
-      callback("CHANNEL_ERROR");
-      return channel;
-    }),
-  };
-  const client = {
-    from: vi.fn(() => builder),
-    channel: vi.fn(() => channel),
-    removeChannel: mocks.removeChannel,
-  };
-  mocks.createClient.mockReturnValue(client);
-  return { builder, channel };
-}
-
 describe("TicketsTable", () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    setupClient();
     mocks.listMyTickets.mockResolvedValue([
       { ...initialTicket, status: "Resolved" },
     ]);
@@ -83,13 +54,11 @@ describe("TicketsTable", () => {
     mocks.search = "";
   });
 
-  test("refreshes tickets on the polling interval after realtime failure", async () => {
-    setupClient();
-    render(<TicketsTable initialTickets={[initialTicket]} userId="user-1" />);
+  test("refreshes tickets on the polling interval", async () => {
+    render(<TicketsTable initialTickets={[initialTicket]} />);
 
     await act(async () => {
-      vi.advanceTimersByTime(30_000);
-      await Promise.resolve();
+      await vi.advanceTimersByTimeAsync(10_000);
     });
 
     expect(mocks.listMyTickets).toHaveBeenCalled();
@@ -97,8 +66,7 @@ describe("TicketsTable", () => {
   });
 
   test("refreshes tickets when the page becomes visible", async () => {
-    setupClient();
-    render(<TicketsTable initialTickets={[initialTicket]} userId="user-1" />);
+    render(<TicketsTable initialTickets={[initialTicket]} />);
 
     await act(async () => {
       fireEvent(document, new Event("visibilitychange"));
@@ -106,6 +74,16 @@ describe("TicketsTable", () => {
     });
 
     expect(mocks.listMyTickets).toHaveBeenCalled();
+  });
+
+  test("does not poll in a background tab", async () => {
+    const state = vi
+      .spyOn(document, "visibilityState", "get")
+      .mockReturnValue("hidden");
+    render(<TicketsTable initialTickets={[initialTicket]} />);
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    expect(mocks.listMyTickets).not.toHaveBeenCalled();
+    state.mockRestore();
   });
 
   test("renders open and previous portal sections with action-needed status", () => {
@@ -126,7 +104,6 @@ describe("TicketsTable", () => {
             issue_title: "Printer issue",
           },
         ]}
-        userId="user-1"
         portalEnabled
       />
     );
@@ -154,7 +131,6 @@ describe("TicketsTable", () => {
             issue_title: "Closed VPN issue",
           },
         ]}
-        userId="user-1"
         portalEnabled
       />
     );
@@ -188,7 +164,6 @@ describe("TicketsTable", () => {
             issue_title: `Resolved issue ${index}`,
           })),
         ]}
-        userId="user-1"
         portalEnabled
       />
     );
@@ -201,7 +176,7 @@ describe("TicketsTable", () => {
   });
 
   test("links tickets to their detail page and keeps a guide link", () => {
-    render(<TicketsTable initialTickets={[initialTicket]} userId="user-1" />);
+    render(<TicketsTable initialTickets={[initialTicket]} />);
     expect(
       screen.getByRole("link", { name: "No internet connection" })
     ).toHaveAttribute("href", "/tickets/ticket-1");

@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   addUserComment,
   requestHuman,
   verifyTicket,
+  getTicketVersion,
   listTicketComments,
 } from "@/app/actions/tickets";
-import { createClient } from "@/lib/supabase/client";
+import { useLiveRefresh } from "@/lib/live-refresh";
 
 type Comment = {
   id: number;
@@ -26,13 +27,11 @@ const authorLabels: Record<string, string> = {
 
 export function TicketConversation({
   ticketId,
-  userId,
   initialComments,
   status,
   workflowEnabled = false,
 }: {
   ticketId: string;
-  userId: string;
   initialComments: Comment[];
   status: string;
   workflowEnabled?: boolean;
@@ -43,50 +42,17 @@ export function TicketConversation({
   const [notice, setNotice] = useState<string | null>(null);
   const [, startTransition] = useTransition();
 
-  useEffect(() => {
-    const supabase = createClient();
-    const refresh = async () => {
-      const data = await listTicketComments(ticketId);
-      setComments(data);
-    };
-    let refreshTimer = 0;
-    const channel = supabase
-      .channel(`ticket-comments-${ticketId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "ticket_comments",
-          filter: `ticket_id=eq.${ticketId}`,
-        },
-        () => {
-          window.clearTimeout(refreshTimer);
-          refreshTimer = window.setTimeout(() => void refresh(), 300);
-        }
-      )
-      .on(
-        "postgres_changes",
-        {
-          event: "UPDATE",
-          schema: "public",
-          table: "tickets",
-          filter: `id=eq.${ticketId}`,
-        },
-        () => {
-          router.refresh();
-        }
-      )
-      .subscribe();
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") void refresh();
-    }, 30_000);
-    return () => {
-      window.clearInterval(timer);
-      window.clearTimeout(refreshTimer);
-      supabase.removeChannel(channel);
-    };
-  }, [router, ticketId, userId]);
+  const version = useRef<string | null>(null);
+
+  useLiveRefresh(async () => {
+    const [latest, next] = await Promise.all([
+      listTicketComments(ticketId),
+      getTicketVersion(ticketId),
+    ]);
+    setComments(latest);
+    if (next && version.current && next !== version.current) router.refresh();
+    if (next) version.current = next;
+  });
 
   if (!workflowEnabled && comments.length === 0) return null;
 

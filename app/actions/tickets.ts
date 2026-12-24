@@ -9,11 +9,8 @@ import {
   isUserPortalEnabled,
 } from "@/lib/admin/flags";
 import { getIssueBySlug } from "@/lib/search";
-import {
-  getSlaTargets,
-  humanResponseDue,
-  resolutionDue,
-} from "@/lib/tickets/sla";
+import { humanResponseDue, resolutionDue } from "@/lib/tickets/sla";
+import { getSlaTargets } from "@/lib/tickets/sla-targets";
 import {
   notifyEmployeesOfHandoff,
   notifyRequester,
@@ -651,4 +648,36 @@ export async function listTicketComments(
     .order("created_at", { ascending: true });
   if (error) return [];
   return decryptCommentRows(createAdminClient(), (data ?? []) as CommentRow[]);
+}
+
+/** Attachment counts for the signed-in user's own tickets. */
+export async function countMyAttachments(): Promise<Record<string, number>> {
+  const user = await getCurrentUser();
+  if (!user) return {};
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("ticket_attachments")
+    .select("ticket_id")
+    .eq("uploader_id", user.id)
+    .not("ticket_id", "is", null)
+    .neq("status", "deleted");
+  const counts: Record<string, number> = {};
+  for (const row of (data ?? []) as { ticket_id: string }[]) {
+    counts[row.ticket_id] = (counts[row.ticket_id] ?? 0) + 1;
+  }
+  return counts;
+}
+
+/** Changes whenever the ticket row does; null when it can't be read. */
+export async function getTicketVersion(
+  ticketId: string
+): Promise<string | null> {
+  if (!ticketIdSchema.safeParse(ticketId).success) return null;
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("tickets")
+    .select("status,updated_at")
+    .eq("id", ticketId)
+    .maybeSingle();
+  return data ? `${data.status}|${data.updated_at}` : null;
 }

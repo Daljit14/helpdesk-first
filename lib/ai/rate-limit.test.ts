@@ -2,6 +2,7 @@ import { describe, expect, test, vi } from "vitest";
 import {
   checkRateLimit,
   createRateLimiter,
+  getClientIp,
   getRateLimiter,
   getRateLimiterKind,
   MemoryRateLimiter,
@@ -58,12 +59,32 @@ describe("UpstashRateLimiter configuration", () => {
     vi.stubEnv("HELP_DESK_AI_RATE_LIMIT_PROVIDER", "upstash");
     vi.stubEnv("UPSTASH_REDIS_REST_URL", "");
     vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "");
-    vi.stubEnv("KV_REST_API_URL", "");
-    vi.stubEnv("KV_REST_API_TOKEN", "");
 
     expect(getRateLimiterKind()).toBe("upstash");
     expect(() => getRateLimiter()).toThrow(/UPSTASH_REDIS_REST_URL/);
 
     vi.unstubAllEnvs();
+  });
+});
+
+describe("getClientIp", () => {
+  const ip = (forwarded: string) =>
+    getClientIp(
+      new Request("https://example.com", {
+        headers: { "x-forwarded-for": forwarded },
+      })
+    );
+
+  test("on Amplify, ignores addresses the client sent", () => {
+    vi.stubEnv("AMPLIFY_DEPLOYMENT_ID", "d-1");
+    const platform = "203.0.113.9, 10.0.0.1, 10.0.0.2, 10.0.0.3";
+    expect(ip(platform)).toBe("203.0.113.9");
+    expect(ip(`1.2.3.4, 5.6.7.8, ${platform}`)).toBe("203.0.113.9");
+    expect(ip("1.2.3.4")).toBe("unknown");
+    vi.unstubAllEnvs();
+  });
+
+  test("elsewhere, uses the first entry", () => {
+    expect(ip("203.0.113.9, 10.0.0.1")).toBe("203.0.113.9");
   });
 });

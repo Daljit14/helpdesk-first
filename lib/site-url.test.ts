@@ -4,8 +4,6 @@ import { getSiteUrl } from "./site-url";
 describe("getSiteUrl", () => {
   beforeEach(() => {
     delete process.env.NEXT_PUBLIC_SITE_URL;
-    delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
-    delete process.env.VERCEL_URL;
   });
 
   test("prefers NEXT_PUBLIC_SITE_URL", () => {
@@ -13,14 +11,9 @@ describe("getSiteUrl", () => {
     expect(getSiteUrl()).toBe("https://example.com");
   });
 
-  test("adds https:// to VERCEL_PROJECT_PRODUCTION_URL without protocol", () => {
-    process.env.VERCEL_PROJECT_PRODUCTION_URL = "helpdesk-first.vercel.app";
-    expect(getSiteUrl()).toBe("https://helpdesk-first.vercel.app");
-  });
-
-  test("adds https:// to VERCEL_URL without protocol", () => {
-    process.env.VERCEL_URL = "preview-abc.vercel.app";
-    expect(getSiteUrl()).toBe("https://preview-abc.vercel.app");
+  test("adds https:// when the protocol is missing", () => {
+    process.env.NEXT_PUBLIC_SITE_URL = "support.example.com";
+    expect(getSiteUrl()).toBe("https://support.example.com");
   });
 
   test("falls back to localhost with http", () => {

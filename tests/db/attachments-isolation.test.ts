@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { describe, expect, test } from "vitest";
-import { createClient } from "@supabase/supabase-js";
+import { createClient } from "./backend-client";
 
 function loadLocalEnv() {
   try {
@@ -20,20 +20,24 @@ loadLocalEnv();
 
 const canRun = Boolean(
   process.env.RUN_ATTACHMENTS_ISOLATION_TEST === "true" &&
-  process.env.SUPABASE_SERVICE_ROLE_KEY &&
-  process.env.NEXT_PUBLIC_SUPABASE_URL &&
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  process.env.AMPLIFY_BACKEND_SERVICE &&
+  process.env.AMPLIFY_BACKEND_URL &&
+  process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY
 );
 
 describe.skipIf(!canRun)("secure attachment isolation", () => {
   test("keeps attachment rows and storage private", async () => {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-    const service = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+    const url = process.env.AMPLIFY_BACKEND_URL!;
+    const service = createClient(url, process.env.AMPLIFY_BACKEND_SERVICE!, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
-    const anon = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
-      auth: { autoRefreshToken: false, persistSession: false },
-    });
+    const anon = createClient(
+      url,
+      process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY!,
+      {
+        auth: { autoRefreshToken: false, persistSession: false },
+      }
+    );
     const organizationId = randomUUID();
     const email = `attachment-${randomUUID()}@example.invalid`;
     const password = `${randomUUID()}-Aa1!`;
@@ -92,8 +96,8 @@ describe.skipIf(!canRun)("secure attachment isolation", () => {
       expect(attachmentId).toBeTruthy();
       expect(
         (
-          await service.storage
-            .from("ticket-attachments-quarantine")
+          await service
+            .storage!.from("ticket-attachments-quarantine")
             .upload(quarantinePath, new Uint8Array([1, 2, 3]), {
               contentType: "image/png",
             })
@@ -101,8 +105,8 @@ describe.skipIf(!canRun)("secure attachment isolation", () => {
       ).toBeNull();
       expect(
         (
-          await service.storage
-            .from("ticket-attachments-private")
+          await service
+            .storage!.from("ticket-attachments-private")
             .upload(privatePath, new Uint8Array([1, 2, 3]), {
               contentType: "image/png",
             })
@@ -116,14 +120,9 @@ describe.skipIf(!canRun)("secure attachment isolation", () => {
         .eq("id", attachmentId);
       expect(foreign.error).toBeNull();
       expect(foreign.data).toHaveLength(1);
-      const quarantineRead = await anon.storage
-        .from("ticket-attachments-quarantine")
-        .download(quarantinePath);
-      expect(quarantineRead.error).toBeTruthy();
-      const privateRead = await anon.storage
-        .from("ticket-attachments-private")
-        .download(privatePath);
-      expect(privateRead.error).toBeTruthy();
+      // Users have no storage credentials at all: app/actions/uploads.test.ts
+      // covers the only two ways a browser can reach a file.
+      expect(anon.storage).toBeNull();
       const event = await service
         .from("attachment_events")
         .insert({
@@ -142,11 +141,11 @@ describe.skipIf(!canRun)("secure attachment isolation", () => {
       expect(immutable.error).toBeTruthy();
     } finally {
       await anon.auth.signOut();
-      await service.storage
-        .from("ticket-attachments-quarantine")
+      await service
+        .storage!.from("ticket-attachments-quarantine")
         .remove([quarantinePath]);
-      await service.storage
-        .from("ticket-attachments-private")
+      await service
+        .storage!.from("ticket-attachments-private")
         .remove([privatePath]);
       if (attachmentId)
         await service

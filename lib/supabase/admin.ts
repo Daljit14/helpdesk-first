@@ -1,24 +1,52 @@
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { findAccount, listAccounts, toUser } from "@/lib/backend/accounts";
+import { createServiceClient } from "@/lib/backend/data";
+import { storage } from "@/lib/backend/storage";
+import type { BackendError, User } from "@/lib/backend/types";
+
+const failure = (error: unknown): BackendError => ({
+  message: error instanceof Error ? error.message : "Request failed",
+});
 
 /**
- * Service-role client for server-only operations that must bypass RLS —
- * e.g. a Supabase webhook sending a push notification to a user who isn't
- * the one making the request.
+ * Service-role client for server-only operations that must bypass RLS, such as
+ * notifying someone other than the person making the request. It signs with the
+ * environment's IAM role, so there is no key.
  *
- * NEVER import this from a Client Component, and NEVER prefix
- * SUPABASE_SERVICE_ROLE_KEY with NEXT_PUBLIC_.
+ * NEVER import this from a Client Component.
  */
 export function createAdminClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-  if (!url || !serviceRoleKey) {
-    throw new Error(
-      "NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required for admin operations."
-    );
-  }
-
-  return createSupabaseClient(url, serviceRoleKey, {
-    auth: { persistSession: false },
-  });
+  const client = createServiceClient();
+  return {
+    from: client.from.bind(client) as typeof client.from,
+    rpc: client.rpc.bind(client) as typeof client.rpc,
+    storage,
+    auth: {
+      admin: {
+        async getUserById(id: string): Promise<{
+          data: { user: User | null };
+          error: BackendError | null;
+        }> {
+          try {
+            const row = await findAccount(id);
+            return row
+              ? { data: { user: toUser(row) }, error: null }
+              : { data: { user: null }, error: { message: "User not found" } };
+          } catch (error) {
+            return { data: { user: null }, error: failure(error) };
+          }
+        },
+        async listUsers(input: { page: number; perPage: number }): Promise<{
+          data: { users: User[] };
+          error: BackendError | null;
+        }> {
+          try {
+            const rows = await listAccounts(input.page, input.perPage);
+            return { data: { users: rows.map(toUser) }, error: null };
+          } catch (error) {
+            return { data: { users: [] }, error: failure(error) };
+          }
+        },
+      },
+    },
+  };
 }

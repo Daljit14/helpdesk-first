@@ -1,4 +1,6 @@
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { getBackendConfig } from "@/lib/backend/config";
+import { storageReachable } from "@/lib/backend/storage";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getAdminSession } from "@/lib/admin/auth";
 import { getAiModel, getAiProviderKind } from "@/lib/ai/config";
@@ -143,8 +145,14 @@ async function authCheck(url: string, apiKey: string): Promise<StatusCheck> {
   };
 }
 
-async function storageCheck(url: string, apiKey: string): Promise<StatusCheck> {
-  const health = await fetchHealth(url, apiKey);
+async function storageCheck(): Promise<StatusCheck> {
+  const start = Date.now();
+  const ok = await storageReachable();
+  const health: StatusCheck = {
+    ok,
+    ms: Date.now() - start,
+    detail: ok ? "Uploads working" : "Unavailable",
+  };
   const facts: { label: string; value: string }[] = [];
   try {
     const admin = createAdminClient();
@@ -288,15 +296,14 @@ export async function GET(request?: Request) {
     );
   }
   const configured = isSupabaseConfigured();
-  const baseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
+  const backend = getBackendConfig();
   const results = await Promise.allSettled([
     databaseCheck(),
-    configured && baseUrl && anonKey
-      ? authCheck(`${baseUrl}/auth/v1/health`, anonKey)
+    configured && backend
+      ? authCheck(`${backend.url}/auth/health`, backend.publishableKey)
       : Promise.resolve({ ok: false, ms: null, detail: "Not configured" }),
-    configured && baseUrl && anonKey
-      ? storageCheck(`${baseUrl}/storage/v1/version`, anonKey)
+    configured
+      ? storageCheck()
       : Promise.resolve({ ok: false, ms: null, detail: "Not configured" }),
     aiCheck(),
     notificationCheck(),
@@ -325,11 +332,11 @@ export async function GET(request?: Request) {
       facts: [
         {
           label: "Region",
-          value: process.env.VERCEL_REGION ?? "local",
+          value: process.env.AWS_REGION ?? "local",
         },
         {
           label: "Version",
-          value: (process.env.VERCEL_GIT_COMMIT_SHA ?? "dev").slice(0, 7),
+          value: (process.env.AMPLIFY_DEPLOYMENT_ID ?? "dev").slice(0, 7),
         },
       ],
     },

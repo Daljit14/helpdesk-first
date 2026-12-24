@@ -1,3 +1,4 @@
+import { clientIpFromForwarded } from "@/lib/ai/rate-limit";
 import { enrollDevice } from "@/lib/device-agent/server/enroll";
 import {
   enrollRequestSchema,
@@ -24,8 +25,7 @@ export async function POST(request: Request): Promise<Response> {
       await enrollDevice(
         createAdminClient(),
         body,
-        request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-          "unknown"
+        clientIpFromForwarded(request.headers.get("x-forwarded-for"))
       )
     );
     return json(result);

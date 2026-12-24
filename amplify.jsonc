@@ -1,0 +1,55 @@
+{
+  // AWS Amplify app. Commands: AWS_DEPLOYMENT.md
+  "name": "helpdesk-first",
+  "deploy": {
+    "install": "npm ci",
+    "build": "npx @aws-amplifygen3/adapter-nextjs",
+    "output_directory": ".amplify"
+  },
+  "backend": {
+    "database": { "maxBackendCapacityUnits": 1 },
+    "auth": {
+      "appName": "HelpDesk First",
+      "emailAndPassword": {
+        "enabled": true,
+        // Accounts are created only by the app, after Turnstile passes. The app
+        // also confirms addresses, with its six-digit code.
+        "disableSignUp": true,
+        "minPasswordLength": 8,
+        "resetPasswordTokenExpiresIn": 3600
+      },
+      "account": {
+        // Google verifies addresses. Microsoft is left out on purpose: some
+        // tenants let a user claim any address.
+        "accountLinking": { "enabled": true, "trustedProviders": ["google"] }
+      }
+    }
+  },
+  "env": {
+    "production": {
+      "backend": {
+        "auth": {
+          "appName": "HelpDesk First",
+          "emailAndPassword": {
+            "enabled": true,
+            "disableSignUp": true,
+            "minPasswordLength": 8,
+            "resetPasswordTokenExpiresIn": 3600
+          },
+          "socialProviders": {
+            "google": {
+              "clientId": "REPLACE_WITH_GOOGLE_CLIENT_ID",
+              "clientSecret": "${env:GOOGLE_CLIENT_SECRET}"
+            }
+          },
+          "account": {
+            "accountLinking": {
+              "enabled": true,
+              "trustedProviders": ["google"]
+            }
+          }
+        }
+      }
+    }
+  }
+}

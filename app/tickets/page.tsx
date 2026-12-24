@@ -89,7 +89,6 @@ export default async function TicketsPage() {
         <div className="mt-6">
           <TicketsTable
             initialTickets={ticketsWithCounts}
-            userId={user.id}
             secureAttachmentsEnabled={secureAttachmentsEnabled}
             portalEnabled={portalEnabled}
           />

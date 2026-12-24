@@ -1,4 +1,4 @@
-import type { User } from "@supabase/supabase-js";
+import type { User } from "@/lib/supabase/types";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
@@ -21,7 +21,6 @@ const mockedCreateAdminClient = vi.mocked(createAdminClient);
 function authUser(id: string, overrides: Partial<User> = {}): User {
   return {
     id,
-    aud: "authenticated",
     app_metadata: { providers: ["email"], provider: "email" },
     user_metadata: {},
     created_at: "2025-01-01T00:00:00.000Z",

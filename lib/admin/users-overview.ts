@@ -1,4 +1,4 @@
-import type { User } from "@supabase/supabase-js";
+import type { User } from "@/lib/supabase/types";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export type SignInMethod = "google" | "microsoft" | "email" | "other";

@@ -1,4 +1,4 @@
-import type { User } from "@supabase/supabase-js";
+import type { User } from "@/lib/supabase/types";
 import { createClient } from "./server";
 import { isSupabaseConfigured } from "./config";
 

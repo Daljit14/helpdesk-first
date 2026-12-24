@@ -1,6 +1,6 @@
+import { getBackendConfig } from "@/lib/backend/config";
+
+/** Accounts and data are off until the Amplify backend is connected. */
 export function isSupabaseConfigured(): boolean {
-  return Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() &&
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim()
-  );
+  return getBackendConfig() !== null;
 }

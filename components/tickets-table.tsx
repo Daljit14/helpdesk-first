@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -10,7 +10,6 @@ import {
   Clock,
   RotateCcw,
 } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
 import type { Ticket } from "@/lib/guides-data";
 import { getIssueBySlug } from "@/lib/search";
 import { cn } from "@/lib/utils";
@@ -19,7 +18,8 @@ import {
   describeTicketStatus,
   ticketReference,
 } from "@/lib/tickets/user-status";
-import { listMyTickets } from "@/app/actions/tickets";
+import { countMyAttachments, listMyTickets } from "@/app/actions/tickets";
+import { useLiveRefresh } from "@/lib/live-refresh";
 import { Badge } from "@/components/ui/badge";
 
 type TicketWithAttachments = Ticket & { attachmentCount?: number };
@@ -54,12 +54,10 @@ function StatusIcon({ label }: { label: string }) {
 
 export function TicketsTable({
   initialTickets,
-  userId,
   secureAttachmentsEnabled = false,
   portalEnabled = false,
 }: {
   initialTickets: TicketWithAttachments[];
-  userId: string;
   secureAttachmentsEnabled?: boolean;
   portalEnabled?: boolean;
 }) {
@@ -85,77 +83,24 @@ export function TicketsTable({
     });
   }
 
-  useEffect(() => {
-    const supabase = createClient();
-    const refreshTickets = async () => {
-      const data = await listMyTickets();
-      let attachmentCounts = new Map<string, number>();
-      if (secureAttachmentsEnabled) {
-        const { data: attachments } = await supabase
-          .from("ticket_attachments")
-          .select("ticket_id")
-          .eq("uploader_id", userId)
-          .not("ticket_id", "is", null)
-          .neq("status", "deleted");
-        attachmentCounts = new Map();
-        for (const attachment of attachments ?? []) {
-          if (attachment.ticket_id) {
-            attachmentCounts.set(
-              attachment.ticket_id,
-              (attachmentCounts.get(attachment.ticket_id) ?? 0) + 1
-            );
-          }
-        }
-      }
+  useLiveRefresh(async () => {
+    try {
+      const [data, attachmentCounts] = await Promise.all([
+        listMyTickets(),
+        secureAttachmentsEnabled ? countMyAttachments() : {},
+      ]);
+      const counts: Record<string, number> = attachmentCounts;
       setTickets(
         data.map((ticket) => ({
           ...ticket,
-          attachmentCount: attachmentCounts.get(ticket.id) ?? 0,
+          attachmentCount: counts[ticket.id] ?? 0,
         }))
       );
-    };
-    const channel = supabase
-      .channel("tickets-live")
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "tickets",
-          filter: `user_id=eq.${userId}`,
-        },
-        () => {
-          window.clearTimeout(refreshTimer);
-          refreshTimer = window.setTimeout(() => void refreshTickets(), 300);
-        }
-      )
-      .subscribe((status, error) => {
-        const connected = status === "SUBSCRIBED";
-        setLive(connected);
-        if (!connected) {
-          console.warn(
-            `Tickets realtime channel ${status}.`,
-            error ?? "No error details."
-          );
-        }
-      });
-    const poll = () => {
-      if (document.visibilityState === "visible") void refreshTickets();
-    };
-    const interval = window.setInterval(poll, 30_000);
-    let refreshTimer = 0;
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === "visible") void refreshTickets();
-    };
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-
-    return () => {
-      window.clearInterval(interval);
-      window.clearTimeout(refreshTimer);
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-      supabase.removeChannel(channel);
-    };
-  }, [portalEnabled, secureAttachmentsEnabled, userId]);
+      setLive(true);
+    } catch {
+      setLive(false);
+    }
+  });
 
   if (tickets.length === 0) {
     if (portalEnabled) {

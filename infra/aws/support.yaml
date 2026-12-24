@@ -1,0 +1,351 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  HelpDesk First resources that Amplify does not provide: private file storage,
+  scheduled jobs and alarms. One stack per environment.
+
+Parameters:
+  EnvironmentName:
+    Type: String
+    AllowedValues: [preview, production]
+  SiteUrl:
+    Type: String
+    Description: Site address without a trailing slash
+    AllowedPattern: ^https://[A-Za-z0-9.-]+$
+  AlertEmail:
+    Type: String
+    Description: Gets an email when a scheduled job fails
+    AllowedPattern: ^[^@\s]+@[^@\s]+\.[^@\s]+$
+  CronSecretArn:
+    Type: String
+    Description: Secrets Manager secret whose plain text is the app's CRON_SECRET
+    AllowedPattern: ^arn:aws:secretsmanager:.+$
+  SchedulesState:
+    Type: String
+    Description: Leave DISABLED until the cutover, so old and new never both run
+    AllowedValues: [ENABLED, DISABLED]
+    Default: DISABLED
+
+Resources:
+  FilesBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules: [{ ObjectOwnership: BucketOwnerEnforced }]
+      VersioningConfiguration: { Status: Enabled }
+      CorsConfiguration:
+        CorsRules:
+          - AllowedMethods: [POST]
+            AllowedOrigins: [!Ref SiteUrl]
+            AllowedHeaders: ["*"]
+            MaxAge: 3600
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-abandoned-quarantine
+            Status: Enabled
+            Prefix: ticket-attachments-quarantine/
+            ExpirationInDays: 30
+          - Id: drop-deleted-versions
+            Status: Enabled
+            NoncurrentVersionExpiration: { NoncurrentDays: 30 }
+            AbortIncompleteMultipartUpload: { DaysAfterInitiation: 7 }
+
+  FilesBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref FilesBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: HttpsOnly
+            Effect: Deny
+            Principal: "*"
+            Action: s3:*
+            Resource: [!GetAtt FilesBucket.Arn, !Sub "${FilesBucket.Arn}/*"]
+            Condition: { Bool: { "aws:SecureTransport": "false" } }
+
+  JobLogs:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub "/helpdesk-first/${EnvironmentName}/scheduled-jobs"
+      RetentionInDays: 30
+
+  JobRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: run-scheduled-jobs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Ref CronSecretArn
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt JobLogs.Arn
+
+  JobFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      Description: Calls one of the app's scheduled endpoints
+      Runtime: python3.13
+      Architectures: [arm64]
+      Handler: index.handler
+      Role: !GetAtt JobRole.Arn
+      MemorySize: 128
+      Timeout: 75
+      LoggingConfig: { LogGroup: !Ref JobLogs }
+      Environment:
+        Variables:
+          SITE_URL: !Ref SiteUrl
+          SECRET_ARN: !Ref CronSecretArn
+      Code:
+        ZipFile: |
+          import os, re, urllib.request
+          import boto3
+
+          secrets = boto3.client("secretsmanager")
+
+          def handler(event, context):
+              job = event["job"]
+              if not re.fullmatch(r"[a-z-]+", job):
+                  raise ValueError("bad job name")
+              secret = secrets.get_secret_value(SecretId=os.environ["SECRET_ARN"])["SecretString"]
+              request = urllib.request.Request(
+                  f"{os.environ['SITE_URL']}/api/cron/{job}",
+                  headers={"Authorization": f"Bearer {secret}"},
+              )
+              # Raises on any 4xx or 5xx, which trips the alarm.
+              with urllib.request.urlopen(request, timeout=65) as response:
+                  body = response.read(2000).decode("utf-8", "replace")
+              print(job, response.status, body)
+              return {"job": job, "status": response.status}
+
+  JobRetries:
+    Type: AWS::Lambda::EventInvokeConfig
+    Properties:
+      FunctionName: !Ref JobFunction
+      Qualifier: $LATEST
+      MaximumRetryAttempts: 1
+
+  SchedulerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: scheduler.amazonaws.com }
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals: { "aws:SourceAccount": !Ref AWS::AccountId }
+      Policies:
+        - PolicyName: invoke-job-function
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !GetAtt JobFunction.Arn
+
+  AttachmentsPurgeSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      ScheduleExpression: cron(0 2 * * ? *)
+      ScheduleExpressionTimezone: UTC
+      State: !Ref SchedulesState
+      FlexibleTimeWindow: { Mode: "OFF" }
+      Target:
+        Arn: !GetAtt JobFunction.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"job":"attachments-purge"}'
+        RetryPolicy: { MaximumRetryAttempts: 2, MaximumEventAgeInSeconds: 3600 }
+
+  NotificationsDispatchSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      ScheduleExpression: cron(0 12 * * ? *)
+      ScheduleExpressionTimezone: UTC
+      State: !Ref SchedulesState
+      FlexibleTimeWindow: { Mode: "OFF" }
+      Target:
+        Arn: !GetAtt JobFunction.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"job":"notifications-dispatch"}'
+        RetryPolicy: { MaximumRetryAttempts: 2, MaximumEventAgeInSeconds: 3600 }
+
+  ServiceHealthSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      ScheduleExpression: cron(0 13 * * ? *)
+      ScheduleExpressionTimezone: UTC
+      State: !Ref SchedulesState
+      FlexibleTimeWindow: { Mode: "OFF" }
+      Target:
+        Arn: !GetAtt JobFunction.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"job":"service-health"}'
+        RetryPolicy: { MaximumRetryAttempts: 2, MaximumEventAgeInSeconds: 3600 }
+
+  AgentUserStepsSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      ScheduleExpression: cron(30 13 * * ? *)
+      ScheduleExpressionTimezone: UTC
+      State: !Ref SchedulesState
+      FlexibleTimeWindow: { Mode: "OFF" }
+      Target:
+        Arn: !GetAtt JobFunction.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"job":"agent-user-steps"}'
+        RetryPolicy: { MaximumRetryAttempts: 2, MaximumEventAgeInSeconds: 3600 }
+
+  KnowledgeHealthSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      ScheduleExpression: cron(30 3 * * ? *)
+      ScheduleExpressionTimezone: UTC
+      State: !Ref SchedulesState
+      FlexibleTimeWindow: { Mode: "OFF" }
+      Target:
+        Arn: !GetAtt JobFunction.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"job":"knowledge-health"}'
+        RetryPolicy: { MaximumRetryAttempts: 2, MaximumEventAgeInSeconds: 3600 }
+
+  KnowledgeLearningSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      ScheduleExpression: cron(45 3 * * ? *)
+      ScheduleExpressionTimezone: UTC
+      State: !Ref SchedulesState
+      FlexibleTimeWindow: { Mode: "OFF" }
+      Target:
+        Arn: !GetAtt JobFunction.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"job":"knowledge-learning"}'
+        RetryPolicy: { MaximumRetryAttempts: 2, MaximumEventAgeInSeconds: 3600 }
+
+  ResolutionRunsSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      ScheduleExpression: cron(15 4 * * ? *)
+      ScheduleExpressionTimezone: UTC
+      State: !Ref SchedulesState
+      FlexibleTimeWindow: { Mode: "OFF" }
+      Target:
+        Arn: !GetAtt JobFunction.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"job":"resolution-runs"}'
+        RetryPolicy: { MaximumRetryAttempts: 2, MaximumEventAgeInSeconds: 3600 }
+
+  CapabilityRegistrySyncSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      ScheduleExpression: cron(0 4 * * ? *)
+      ScheduleExpressionTimezone: UTC
+      State: !Ref SchedulesState
+      FlexibleTimeWindow: { Mode: "OFF" }
+      Target:
+        Arn: !GetAtt JobFunction.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"job":"capability-registry-sync"}'
+        RetryPolicy: { MaximumRetryAttempts: 2, MaximumEventAgeInSeconds: 3600 }
+
+  DataProtectionBackfillSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      ScheduleExpression: cron(0 3 * * ? *)
+      ScheduleExpressionTimezone: UTC
+      State: !Ref SchedulesState
+      FlexibleTimeWindow: { Mode: "OFF" }
+      Target:
+        Arn: !GetAtt JobFunction.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"job":"data-protection-backfill"}'
+        RetryPolicy: { MaximumRetryAttempts: 2, MaximumEventAgeInSeconds: 3600 }
+
+  AuditChainSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      ScheduleExpression: cron(30 4 * * ? *)
+      ScheduleExpressionTimezone: UTC
+      State: !Ref SchedulesState
+      FlexibleTimeWindow: { Mode: "OFF" }
+      Target:
+        Arn: !GetAtt JobFunction.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"job":"audit-chain"}'
+        RetryPolicy: { MaximumRetryAttempts: 2, MaximumEventAgeInSeconds: 3600 }
+
+  AgentSessionsAbandonSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      ScheduleExpression: cron(45 4 * * ? *)
+      ScheduleExpressionTimezone: UTC
+      State: !Ref SchedulesState
+      FlexibleTimeWindow: { Mode: "OFF" }
+      Target:
+        Arn: !GetAtt JobFunction.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"job":"agent-sessions-abandon"}'
+        RetryPolicy: { MaximumRetryAttempts: 2, MaximumEventAgeInSeconds: 3600 }
+
+  TicketStatusPushSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      ScheduleExpression: cron(0 5 * * ? *)
+      ScheduleExpressionTimezone: UTC
+      State: !Ref SchedulesState
+      FlexibleTimeWindow: { Mode: "OFF" }
+      Target:
+        Arn: !GetAtt JobFunction.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"job":"ticket-status-push"}'
+        RetryPolicy: { MaximumRetryAttempts: 2, MaximumEventAgeInSeconds: 3600 }
+
+  Alerts:
+    Type: AWS::SNS::Topic
+    Properties:
+      Subscription:
+        - { Protocol: email, Endpoint: !Ref AlertEmail }
+
+  JobFailedAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: A scheduled HelpDesk First job failed
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions: [{ Name: FunctionName, Value: !Ref JobFunction }]
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref Alerts]
+
+Outputs:
+  BucketName:
+    Description: Connect this with "aws amplifygen3 integration connect s3"
+    Value: !Ref FilesBucket
+  JobFunctionName:
+    Value: !Ref JobFunction

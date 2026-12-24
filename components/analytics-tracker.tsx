@@ -7,7 +7,7 @@ export function AnalyticsTracker() {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !pathname) return;
+    if (!process.env.NEXT_PUBLIC_ACCOUNTS_ENABLED || !pathname) return;
     const privatePath = [
       "/admin",
       "/api",

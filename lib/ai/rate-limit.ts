@@ -80,7 +80,7 @@ export function getRateLimiterKind(): RateLimiterKind {
   if (env === "memory") return "memory";
   if (env === "disabled") return "disabled";
   if (env === "upstash") return "upstash";
-  if (env === "vercel-firewall" || env === "external") return "external";
+  if (env === "external") return "external";
   return null;
 }
 
@@ -92,7 +92,7 @@ export function getRateLimiter(): RateLimiter | null {
   }
 
   if (kind === "external") {
-    // Trusts an upstream managed rate limiter such as Vercel Firewall.
+    // Trusts an upstream managed rate limiter such as AWS WAF.
     return new DisabledRateLimiter();
   }
 
@@ -108,7 +108,7 @@ export function getRateLimiter(): RateLimiter | null {
   // Production must explicitly configure a managed rate limiter.
   if (
     process.env.NODE_ENV === "test" ||
-    process.env.VERCEL_ENV === "preview" ||
+    process.env.AMPLIFY_ENVIRONMENT_NAME === "preview" ||
     process.env.CI === "true"
   ) {
     return new MemoryRateLimiter();
@@ -119,8 +119,7 @@ export function getRateLimiter(): RateLimiter | null {
 
 function hasUpstashConfig(): boolean {
   return Boolean(
-    (process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL) &&
-    (process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN)
+    process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN
   );
 }
 
@@ -134,11 +133,24 @@ export function createRateLimiter(
   return new MemoryRateLimiter(config);
 }
 
+// Amplify appends to x-forwarded-for and does not check what the client sent,
+// so the first entry can be forged. The visitor's address is the fourth from
+// the end (@aws-amplifygen3/adapter-nodejs README).
+const AMPLIFY_CLIENT_POSITION = 4;
+
+export function clientIpFromForwarded(forwarded: string | null): string {
+  const entries = (forwarded ?? "").split(",").map((entry) => entry.trim());
+  const entry = process.env.AMPLIFY_DEPLOYMENT_ID
+    ? entries[entries.length - AMPLIFY_CLIENT_POSITION]
+    : entries[0];
+  return entry || "unknown";
+}
+
 export function getClientIp(request: Request): string {
   const headers = request.headers;
   const forwarded = headers.get("x-forwarded-for");
-  if (forwarded) {
-    return forwarded.split(",")[0]?.trim() ?? "unknown";
+  if (forwarded || process.env.AMPLIFY_DEPLOYMENT_ID) {
+    return clientIpFromForwarded(forwarded);
   }
   const realIp = headers.get("x-real-ip");
   if (realIp) return realIp;

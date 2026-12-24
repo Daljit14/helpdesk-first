@@ -5,8 +5,8 @@ import {
   deleteOwnAttachment,
   finalizeAttachmentUpload,
 } from "@/app/actions/attachments";
-import { QUARANTINE_BUCKET } from "./constants";
-import { createClient } from "@/lib/supabase/client";
+import { createQuarantineUpload } from "@/app/actions/uploads";
+import { sendUpload } from "./send-upload";
 
 export async function uploadSecureAttachment(
   file: File,
@@ -22,13 +22,11 @@ export async function uploadSecureAttachment(
     ...(ticketId ? { ticketId } : {}),
   });
   if ("error" in started) return started;
-  const uploaded = await createClient()
-    .storage.from(QUARANTINE_BUCKET)
-    .upload(started.quarantinePath, file, {
-      contentType: file.type,
-      upsert: false,
-    });
-  if (uploaded.error) {
+  const upload = await createQuarantineUpload(
+    started.quarantinePath,
+    file.type
+  );
+  if (!upload || !(await sendUpload(upload, file))) {
     await deleteOwnAttachment(started.attachmentId);
     return { error: "Upload failed." };
   }

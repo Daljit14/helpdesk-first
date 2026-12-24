@@ -1,4 +1,4 @@
-import type { User } from "@supabase/supabase-js";
+import type { User } from "@/lib/supabase/types";
 import { computeAssurance, type AssuranceFacts } from "./assurance";
 import { loadIdpMfaAttestation } from "@/lib/org-environment/profile";
 

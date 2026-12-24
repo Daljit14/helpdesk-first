@@ -38,7 +38,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Install dependencies
@@ -72,9 +72,9 @@ jobs:
     runs-on: ubuntu-latest
     needs: check
     env:
-      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      AMPLIFY_BACKEND_URL: ${{ secrets.PREVIEW_BACKEND_URL }}
+      AMPLIFY_BACKEND_PUBLISHABLE_KEY: ${{ secrets.PREVIEW_BACKEND_PUBLISHABLE_KEY }}
+      HELP_DESK_AUTH_SECRET: ${{ secrets.PREVIEW_AUTH_SECRET }}
       USER_E2E_EMAIL: ${{ secrets.USER_E2E_EMAIL }}
       USER_E2E_PASSWORD: ${{ secrets.USER_E2E_PASSWORD }}
       E2E_ORG_ID: ${{ secrets.E2E_ORG_ID }}
@@ -87,7 +87,7 @@ jobs:
         if: env.E2E_ORG_ID != ''
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Install dependencies

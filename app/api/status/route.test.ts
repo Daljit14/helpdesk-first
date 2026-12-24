@@ -12,6 +12,8 @@ const { getAdminSession, isSupabaseConfigured, createAdminClient } = vi.hoisted(
 vi.mock("@/lib/admin/auth", () => ({ getAdminSession }));
 vi.mock("@/lib/supabase/config", () => ({ isSupabaseConfigured }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient }));
+const storageReachable = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/backend/storage", () => ({ storageReachable }));
 
 function setupSupabase({
   failedNotifications = 0,
@@ -73,11 +75,11 @@ function setupSupabase({
 }
 
 function setupEnvironment({ admin = true }: { admin?: boolean } = {}) {
-  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://supabase.example");
-  vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon-key");
-  vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "service-key");
+  vi.stubEnv("AMPLIFY_BACKEND_URL", "https://backend.example");
+  vi.stubEnv("AMPLIFY_BACKEND_PUBLISHABLE_KEY", "publishable-key");
   vi.stubEnv("NODE_ENV", "test");
   isSupabaseConfigured.mockReturnValue(true);
+  storageReachable.mockResolvedValue(true);
   getAdminSession.mockResolvedValue(
     admin
       ? {
@@ -220,6 +222,7 @@ describe("status endpoint", () => {
 
   test("fails health checks that time out", async () => {
     setupEnvironment();
+    storageReachable.mockResolvedValue(false);
     vi.useFakeTimers();
     vi.stubGlobal(
       "fetch",
@@ -241,7 +244,7 @@ describe("status endpoint", () => {
     expect(body.checks.auth).toMatchObject({ ok: false, detail: "Timed out" });
     expect(body.checks.storage).toMatchObject({
       ok: false,
-      detail: "Timed out",
+      detail: "Unavailable",
     });
   });
 

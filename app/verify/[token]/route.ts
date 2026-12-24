@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import { createHash } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createRateLimiter, getRateLimitConfig } from "@/lib/ai/rate-limit";
+import {
+  createRateLimiter,
+  getClientIp,
+  getRateLimitConfig,
+} from "@/lib/ai/rate-limit";
 import { auditVersions } from "@/lib/autonomy/audit/versions";
 
 const limiter = createRateLimiter(
@@ -12,7 +16,7 @@ export async function GET(
   request: Request,
   context: { params: Promise<{ token: string }> }
 ) {
-  const ip = request.headers.get("x-forwarded-for") ?? "unknown";
+  const ip = getClientIp(request);
   if (!(await limiter.check(ip)).allowed)
     return new NextResponse("Too many requests", { status: 429 });
   const { token } = await context.params;

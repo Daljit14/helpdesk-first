@@ -593,7 +593,6 @@ export default async function TicketPage({
               content: (
                 <TicketConversation
                   ticketId={ticket.id}
-                  userId={user.id}
                   initialComments={(comments ?? []) as never}
                   status={ticket.status}
                   workflowEnabled={workflowEnabled}

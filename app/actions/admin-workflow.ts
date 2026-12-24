@@ -18,11 +18,11 @@ import { ASSIGNABLE_ROLES } from "@/lib/org/roles";
 import type { NotificationEventType } from "@/lib/notifications/types";
 import {
   DEFAULT_SLA_TARGETS,
-  getSlaTargets,
   humanResponseDue,
   resolutionDue,
   type SlaTargets,
 } from "@/lib/tickets/sla";
+import { getSlaTargets } from "@/lib/tickets/sla-targets";
 import {
   notifyEmployeesOfHandoff,
   notifyRequester,

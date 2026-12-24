@@ -26,7 +26,7 @@ export async function loadFailedSteps(
 }
 
 export async function loadInvestigation(
-  client: InvestigationClient,
+  client: Pick<InvestigationClient, "from">,
   ticketId: string,
   organizationId?: string
 ): Promise<{

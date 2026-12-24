@@ -14,11 +14,7 @@ export default async function ResetPasswordPage() {
     redirect("/forgot-password?error=expired");
   }
 
-  const {
-    data: { user },
-  } = await (await createClient()).auth.getUser();
-
-  if (!user) {
+  if (!(await (await createClient()).auth.hasRecovery())) {
     redirect("/forgot-password?error=expired");
   }
 

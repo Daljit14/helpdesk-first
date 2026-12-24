@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { User } from "@supabase/supabase-js";
+import { User } from "@/lib/supabase/types";
 import { buttonVariants } from "@/lib/button-variants";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";

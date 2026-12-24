@@ -8,6 +8,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/ai/rate-limit", () => ({
+  getClientIp: () => "203.0.113.9",
   createRateLimiter: () => ({ check: vi.fn(async () => ({ allowed: true })) }),
   getRateLimitConfig: () => ({}),
 }));

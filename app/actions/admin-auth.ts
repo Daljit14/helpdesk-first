@@ -11,7 +11,7 @@ import {
   establishAdminSession,
 } from "@/lib/admin/auth";
 import { isAdminDashboardEnabled } from "@/lib/admin/flags";
-import { createRateLimiter } from "@/lib/ai/rate-limit";
+import { clientIpFromForwarded, createRateLimiter } from "@/lib/ai/rate-limit";
 import {
   captchaErrorMessage,
   captchaRequired,
@@ -61,8 +61,7 @@ export async function adminLogin(
   }
 
   const requestHeaders = await headers();
-  const forwarded = requestHeaders.get("x-forwarded-for") ?? "unknown";
-  const ip = forwarded.split(",")[0]?.trim() || "unknown";
+  const ip = clientIpFromForwarded(requestHeaders.get("x-forwarded-for"));
   const [emailCheck, ipCheck] = await Promise.all([
     loginLimiter.check(hash(parsed.data.email)),
     loginLimiter.check(hash(ip)),

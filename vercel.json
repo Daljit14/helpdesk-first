@@ -1,4 +1,9 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "aws-migration": false
+    }
+  },
   "crons": [
     {
       "path": "/api/cron/attachments-purge",

@@ -7,7 +7,7 @@ import { getIssueSteps } from "@/lib/steps";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/supabase/user";
 import { submitTicketSchema } from "@/lib/validation";
-import type { User } from "@supabase/supabase-js";
+import type { User } from "@/lib/supabase/types";
 import type { Issue } from "@/lib/issues";
 import { recordAnalyticsEvent } from "@/lib/analytics/events";
 import {

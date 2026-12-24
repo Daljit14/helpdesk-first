@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Bookmark, ThumbsDown, ThumbsUp } from "lucide-react";
-import type { User } from "@supabase/supabase-js";
+import type { User } from "@/lib/supabase/types";
 import { toggleBookmark, rateGuide } from "@/app/actions/guides";
 import { TicketForm } from "@/components/ticket-form";
 import { Button } from "@/components/ui/button";

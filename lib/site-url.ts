@@ -5,11 +5,7 @@ function isLocalhost(url: string): boolean {
 }
 
 export function getSiteUrl(): string {
-  const raw =
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    process.env.VERCEL_PROJECT_PRODUCTION_URL ||
-    process.env.VERCEL_URL ||
-    "localhost:3000";
+  const raw = process.env.NEXT_PUBLIC_SITE_URL || "localhost:3000";
 
   let url = raw.trim();
 

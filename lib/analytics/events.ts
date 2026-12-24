@@ -1,3 +1,4 @@
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export type AnalyticsEvent = {
@@ -19,10 +20,7 @@ export type AnalyticsEvent = {
 export async function recordAnalyticsEvent(
   event: AnalyticsEvent
 ): Promise<void> {
-  if (
-    !process.env.NEXT_PUBLIC_SUPABASE_URL ||
-    !process.env.SUPABASE_SERVICE_ROLE_KEY
-  ) {
+  if (!isSupabaseConfigured()) {
     return;
   }
   try {
@@ -45,10 +43,7 @@ export async function recordAnalyticsEvent(
 }
 
 export async function touchActiveSession(sessionKey: string): Promise<void> {
-  if (
-    !process.env.NEXT_PUBLIC_SUPABASE_URL ||
-    !process.env.SUPABASE_SERVICE_ROLE_KEY
-  ) {
+  if (!isSupabaseConfigured()) {
     return;
   }
   try {

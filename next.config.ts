@@ -1,7 +1,16 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs";
 
+// Browsers upload attachments straight to the private S3 bucket.
+const uploadOrigin = process.env.BUCKET_NAME
+  ? ` https://${process.env.BUCKET_NAME}.s3.${process.env.BUCKET_REGION || "us-east-1"}.amazonaws.com https://${process.env.BUCKET_NAME}.s3.amazonaws.com`
+  : "";
+
 const nextConfig: NextConfig = {
+  // Tells browser code whether accounts exist, without exposing the backend.
+  env: {
+    NEXT_PUBLIC_ACCOUNTS_ENABLED: process.env.AMPLIFY_BACKEND_URL ? "true" : "",
+  },
   distDir: process.env.HELP_DESK_NEXT_DIST_DIR || ".next",
   async headers() {
     return [
@@ -34,7 +43,7 @@ const nextConfig: NextConfig = {
               "style-src 'self' 'unsafe-inline'",
               "img-src 'self' data: blob: https:",
               "font-src 'self' data:",
-              "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.sentry.io https://challenges.cloudflare.com https://www.cloudflare.com https://cloudflare-dns.com https://dns.google https://api.pwnedpasswords.com",
+              `connect-src 'self'${uploadOrigin} https://*.sentry.io https://challenges.cloudflare.com https://www.cloudflare.com https://cloudflare-dns.com https://dns.google https://api.pwnedpasswords.com`,
               "frame-src https://challenges.cloudflare.com",
               "frame-ancestors 'none'",
               "base-uri 'self'",

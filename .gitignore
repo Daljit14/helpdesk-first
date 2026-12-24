@@ -157,3 +157,9 @@ next-env.d.ts
 .prettiercache
 playwright-report/
 test-results/
+
+# AWS migration
+.amplify/
+.secrets/
+.next/
+migration-data/

@@ -1,4 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
+import { createClient } from "../../tests/db/backend-client";
 import { describe, expect, test } from "vitest";
 
 const url = process.env.SUPABASE_TEST_URL;

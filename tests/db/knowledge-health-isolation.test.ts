@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { describe, expect, test } from "vitest";
-import { createClient } from "@supabase/supabase-js";
+import { createClient } from "./backend-client";
 
 function loadLocalEnv() {
   try {
@@ -20,20 +20,24 @@ loadLocalEnv();
 
 const canRun = Boolean(
   process.env.RUN_KNOWLEDGE_ISOLATION_TEST === "true" &&
-  process.env.SUPABASE_SERVICE_ROLE_KEY &&
-  process.env.NEXT_PUBLIC_SUPABASE_URL &&
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  process.env.AMPLIFY_BACKEND_SERVICE &&
+  process.env.AMPLIFY_BACKEND_URL &&
+  process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY
 );
 
 describe.skipIf(!canRun)("knowledge health isolation", () => {
   test("keeps findings private to their organization", async () => {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-    const service = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+    const url = process.env.AMPLIFY_BACKEND_URL!;
+    const service = createClient(url, process.env.AMPLIFY_BACKEND_SERVICE!, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
-    const anon = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
-      auth: { autoRefreshToken: false, persistSession: false },
-    });
+    const anon = createClient(
+      url,
+      process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY!,
+      {
+        auth: { autoRefreshToken: false, persistSession: false },
+      }
+    );
     const orgB = randomUUID();
     const email = `knowledge-health-isolation-${randomUUID()}@example.invalid`;
     const password = `${randomUUID()}-Aa1!`;

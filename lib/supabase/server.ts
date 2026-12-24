@@ -1,28 +1,16 @@
 import { cookies } from "next/headers";
-import { createServerClient } from "@supabase/ssr";
+import { createServerAuthClient } from "@/lib/backend/auth";
+import { createUserClient } from "@/lib/backend/data";
+import { storage } from "@/lib/backend/storage";
 
+/** Acts as the signed-in user; row level security applies to every query. */
 export async function createClient() {
-  const cookieStore = await cookies();
-
-  return createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return cookieStore.getAll();
-        },
-        setAll(cookiesToSet) {
-          try {
-            cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, options)
-            );
-          } catch {
-            // Ignored: called from a Server Component that can't set cookies.
-            // Sessions are refreshed in proxy.ts.
-          }
-        },
-      },
-    }
-  );
+  const auth = createServerAuthClient(await cookies());
+  const data = createUserClient(await auth.accessToken());
+  return {
+    from: data.from.bind(data) as typeof data.from,
+    rpc: data.rpc.bind(data) as typeof data.rpc,
+    auth,
+    storage,
+  };
 }

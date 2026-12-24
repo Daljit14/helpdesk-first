@@ -1,5 +1,6 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { LIVE_REFRESH_MS } from "@/lib/live-refresh";
 import { TicketConversation } from "./ticket-conversation";
 
 const mocks = vi.hoisted(() => ({
@@ -7,18 +8,16 @@ const mocks = vi.hoisted(() => ({
   addUserComment: vi.fn(),
   requestHuman: vi.fn(),
   verifyTicket: vi.fn(),
-  createClient: vi.fn(),
+  getTicketVersion: vi.fn(),
   refresh: vi.fn(),
 }));
 
 vi.mock("@/app/actions/tickets", () => ({
   listTicketComments: mocks.listTicketComments,
+  getTicketVersion: mocks.getTicketVersion,
   addUserComment: mocks.addUserComment,
   requestHuman: mocks.requestHuman,
   verifyTicket: mocks.verifyTicket,
-}));
-vi.mock("@/lib/supabase/client", () => ({
-  createClient: mocks.createClient,
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: mocks.refresh }),
@@ -28,6 +27,7 @@ describe("TicketConversation", () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+    vi.useRealTimers();
   });
 
   test("refreshes comments through the authenticated server action", async () => {
@@ -39,34 +39,27 @@ describe("TicketConversation", () => {
         created_at: "2025-01-01T00:00:00.000Z",
       },
     ]);
-    const channel = {
-      on: vi.fn((_: unknown, __: unknown, callback: () => void) => {
-        callback();
-        return channel;
-      }),
-      subscribe: vi.fn(() => channel),
-    };
-    mocks.createClient.mockReturnValue({
-      channel: vi.fn(() => channel),
-      removeChannel: vi.fn(),
-    });
+    vi.useFakeTimers();
+    mocks.getTicketVersion
+      .mockResolvedValueOnce("Open|1")
+      .mockResolvedValue("Resolved|2");
     render(
       <TicketConversation
         ticketId="00000000-0000-0000-0000-000000000001"
-        userId="user-1"
         initialComments={[]}
         status="Open"
         workflowEnabled
       />
     );
-    await act(async () => {
-      await Promise.resolve();
-    });
-    expect(
-      await screen.findByText("Server-decrypted reply")
-    ).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(LIVE_REFRESH_MS));
+    expect(screen.getByText("Server-decrypted reply")).toBeInTheDocument();
+    expect(mocks.refresh).not.toHaveBeenCalled();
     expect(mocks.listTicketComments).toHaveBeenCalledWith(
       "00000000-0000-0000-0000-000000000001"
     );
+
+    // Someone changes the ticket: the page around the conversation reloads.
+    await act(() => vi.advanceTimersByTimeAsync(LIVE_REFRESH_MS));
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
   });
 });

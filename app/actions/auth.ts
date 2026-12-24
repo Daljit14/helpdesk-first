@@ -280,11 +280,7 @@ export async function resetPasswordAction(
   }
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
+  if (!(await supabase.auth.hasRecovery())) {
     return {
       error: "This reset link is invalid or has expired. Request a new one.",
     };

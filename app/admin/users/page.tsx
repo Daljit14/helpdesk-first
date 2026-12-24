@@ -158,7 +158,7 @@ export default async function UsersPage({
 
       <Panel
         title="User accounts"
-        description="Sign-in methods and recent activity from Supabase Auth."
+        description="Sign-in methods and recent activity."
         icon={UsersRound}
       >
         <form

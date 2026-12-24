@@ -1,3 +1,4 @@
+import { isOwnUrl } from "@/lib/site-url";
 export type RedactionCategory =
   | "email"
   | "name"
@@ -65,10 +66,7 @@ export function redactForLearning(value: string, max = 1000): Redacted {
   let text = value.trim().replace(/\s+/g, " ").slice(0, max);
   for (const rule of rules) {
     text = text.replace(rule.pattern, (match) => {
-      if (
-        rule.category === "link" &&
-        match.startsWith("https://helpdesk-first.vercel.app/")
-      ) {
+      if (rule.category === "link" && isOwnUrl(match)) {
         return match;
       }
       summary[rule.category] = (summary[rule.category] ?? 0) + 1;

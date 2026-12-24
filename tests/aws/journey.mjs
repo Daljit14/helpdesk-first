@@ -6,7 +6,9 @@ import { chromium } from "@playwright/test";
 import pg from "pg";
 
 const base = process.env.JOURNEY_URL ?? "http://localhost:3000";
-const db = new pg.Client({ connectionString: process.env.AWS_STACK_DATABASE_URL });
+const db = new pg.Client({
+  connectionString: process.env.AWS_STACK_DATABASE_URL,
+});
 await db.connect();
 const browser = await chromium.launch(
   process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}
@@ -35,7 +37,8 @@ const id = randomUUID().slice(0, 8);
 const email = `rider-${id}@example.com`;
 const staffEmail = `staff-${id}@example.com`;
 const password = "Correct-Horse1";
-const open = () => browser.newContext({ bypassCSP: true }).then((c) => c.newPage());
+const open = () =>
+  browser.newContext({ bypassCSP: true }).then((c) => c.newPage());
 let page = await open();
 const main = () => page.locator("#main-content");
 let ticketId;
@@ -43,22 +46,37 @@ let ticketId;
 async function signUp(address) {
   await page.goto(`${base}/signup`);
   await page.getByLabel(/full name/i).fill("Riley Rider");
-  await page.getByLabel(/^email/i).first().fill(address);
+  await page
+    .getByLabel(/^email/i)
+    .first()
+    .fill(address);
   await page.locator('input[name="password"]').fill(password);
   await page.locator('input[name="confirmPassword"]').fill(password);
   await page.locator('[name="acceptTerms"]').first().check({ force: true });
-  await main().getByRole("button", { name: /sign up|create/i }).first().click();
+  await main()
+    .getByRole("button", { name: /sign up|create/i })
+    .first()
+    .click();
   await page.waitForURL(/check-email/);
   const code = mailTo(address).textContent.match(/\d{6}/)[0];
   await page.locator('input[name="code"]').fill(code);
-  await main().getByRole("button", { name: /verify|confirm/i }).first().click();
+  await main()
+    .getByRole("button", { name: /verify|confirm/i })
+    .first()
+    .click();
   await page.waitForURL((url) => !url.pathname.includes("check-email"));
 }
 async function logIn(address, secret) {
   await page.goto(`${base}/login`);
-  await page.getByLabel(/^email/i).first().fill(address);
+  await page
+    .getByLabel(/^email/i)
+    .first()
+    .fill(address);
   await page.locator('input[name="password"]').fill(secret);
-  await main().getByRole("button", { name: /^log in/i }).first().click();
+  await main()
+    .getByRole("button", { name: /^log in/i })
+    .first()
+    .click();
 }
 
 await step("sign up and confirm with the emailed code", async () => {
@@ -72,7 +90,10 @@ await step("submit a ticket with an attachment", async () => {
     .getByRole("button", { name: /ticket|still need help|submit/i })
     .first()
     .click();
-  await page.locator('textarea[name="message"]').first().fill("Wi-Fi drops every hour.");
+  await page
+    .locator('textarea[name="message"]')
+    .first()
+    .fill("Wi-Fi drops every hour.");
   const file = page.locator('input[type="file"]').first();
   if (await file.count()) {
     await file.setInputFiles({
@@ -85,7 +106,10 @@ await step("submit a ticket with an attachment", async () => {
     });
     await page.waitForTimeout(2500);
   }
-  await main().getByRole("button", { name: /^submit|send|create/i }).last().click();
+  await main()
+    .getByRole("button", { name: /^submit|send|create/i })
+    .last()
+    .click();
   await page.waitForTimeout(2500);
   const { rows } = await db.query(
     "select t.id, t.organization_id from public.tickets t join public.app_users u on u.id=t.user_id where u.email=$1",
@@ -121,9 +145,15 @@ await step("staff console signs in and lists people", async () => {
     [staffEmail]
   );
   await page.goto(`${base}/admin/login`);
-  await page.getByLabel(/^email/i).first().fill(staffEmail);
+  await page
+    .getByLabel(/^email/i)
+    .first()
+    .fill(staffEmail);
   await page.locator('input[name="password"]').fill(password);
-  await page.getByRole("button", { name: /sign in|log in/i }).first().click();
+  await page
+    .getByRole("button", { name: /sign in|log in/i })
+    .first()
+    .click();
   await page.waitForURL(/admin\/operations/);
   await page.goto(`${base}/admin/tickets/${ticketId}`);
   await page.getByText("Wi-Fi drops every hour.").first().waitFor();
@@ -131,29 +161,43 @@ await step("staff console signs in and lists people", async () => {
 });
 await step("requester sees a status change without reloading", async () => {
   await requester.waitForTimeout(11_000);
-  await db.query("update public.tickets set status='Resolved', resolved_at=now() where id=$1", [ticketId]);
+  await db.query(
+    "update public.tickets set status='Resolved', resolved_at=now() where id=$1",
+    [ticketId]
+  );
   await requester.getByText("Resolved").first().waitFor({ timeout: 25_000 });
 });
-await step("log out, reset the password by email, and use the new one", async () => {
-  await page.context().clearCookies();
-  await page.goto(`${base}/forgot-password`);
-  await page.getByLabel(/^email/i).first().fill(email);
-  await main().getByRole("button", { name: /send/i }).first().click();
-  await page.waitForURL(/sent/);
-  const mails = await (await fetch("http://localhost:3901/__mail")).json();
-  const link = mails.filter((m) => m.to === email).at(-1).url;
-  await page.goto(link);
-  await page.waitForURL(/reset-password/);
-  await page.locator('input[name="password"]').fill("Brand-New-Horse2");
-  await page.locator('input[name="confirmPassword"]').fill("Brand-New-Horse2");
-  await main().getByRole("button", { name: /password/i }).last().click();
-  await page.waitForURL(`${base}/`);
-  await page.context().clearCookies();
-  await logIn(email, password);
-  await page.getByText("Incorrect email or password.").waitFor();
-  await logIn(email, "Brand-New-Horse2");
-  await page.waitForURL((url) => !url.pathname.includes("login"));
-});
+await step(
+  "log out, reset the password by email, and use the new one",
+  async () => {
+    await page.context().clearCookies();
+    await page.goto(`${base}/forgot-password`);
+    await page
+      .getByLabel(/^email/i)
+      .first()
+      .fill(email);
+    await main().getByRole("button", { name: /send/i }).first().click();
+    await page.waitForURL(/sent/);
+    const mails = await (await fetch("http://localhost:3901/__mail")).json();
+    const link = mails.filter((m) => m.to === email).at(-1).url;
+    await page.goto(link);
+    await page.waitForURL(/reset-password/);
+    await page.locator('input[name="password"]').fill("Brand-New-Horse2");
+    await page
+      .locator('input[name="confirmPassword"]')
+      .fill("Brand-New-Horse2");
+    await main()
+      .getByRole("button", { name: /password/i })
+      .last()
+      .click();
+    await page.waitForURL(`${base}/`);
+    await page.context().clearCookies();
+    await logIn(email, password);
+    await page.getByText("Incorrect email or password.").waitFor();
+    await logIn(email, "Brand-New-Horse2");
+    await page.waitForURL((url) => !url.pathname.includes("login"));
+  }
+);
 await browser.close();
 await db.end();
 console.log(failed ? `${failed} failed` : "all passed");

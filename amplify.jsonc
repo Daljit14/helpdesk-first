@@ -4,7 +4,7 @@
   "deploy": {
     "install": "npm ci",
     "build": "npx @aws-amplifygen3/adapter-nextjs",
-    "output_directory": ".amplify"
+    "output_directory": ".amplify",
   },
   "backend": {
     "database": { "maxBackendCapacityUnits": 1 },
@@ -16,14 +16,14 @@
         // also confirms addresses, with its six-digit code.
         "disableSignUp": true,
         "minPasswordLength": 8,
-        "resetPasswordTokenExpiresIn": 3600
+        "resetPasswordTokenExpiresIn": 3600,
       },
       "account": {
         // Google verifies addresses. Microsoft is left out on purpose: some
         // tenants let a user claim any address.
-        "accountLinking": { "enabled": true, "trustedProviders": ["google"] }
-      }
-    }
+        "accountLinking": { "enabled": true, "trustedProviders": ["google"] },
+      },
+    },
   },
   "env": {
     "production": {
@@ -34,22 +34,22 @@
             "enabled": true,
             "disableSignUp": true,
             "minPasswordLength": 8,
-            "resetPasswordTokenExpiresIn": 3600
+            "resetPasswordTokenExpiresIn": 3600,
           },
           "socialProviders": {
             "google": {
               "clientId": "REPLACE_WITH_GOOGLE_CLIENT_ID",
-              "clientSecret": "${env:GOOGLE_CLIENT_SECRET}"
-            }
+              "clientSecret": "${env:GOOGLE_CLIENT_SECRET}",
+            },
           },
           "account": {
             "accountLinking": {
               "enabled": true,
-              "trustedProviders": ["google"]
-            }
-          }
-        }
-      }
-    }
-  }
+              "trustedProviders": ["google"],
+            },
+          },
+        },
+      },
+    },
+  },
 }

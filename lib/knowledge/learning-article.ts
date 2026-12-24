@@ -1,3 +1,4 @@
+import { isOwnUrl } from "@/lib/site-url";
 import { z } from "zod";
 import type { Issue } from "@/lib/issues";
 import { classifyStep, type StepRisk } from "@/lib/investigation/policy";
@@ -119,7 +120,7 @@ export function validateLearnedArticle(
 
   for (const [index, source] of article.sources.entries()) {
     if (source.type === "url") {
-      if (!source.reference.startsWith("https://helpdesk-first.vercel.app/")) {
+      if (!isOwnUrl(source.reference)) {
         errors.push(`sources.${index}: unapproved URL`);
       }
     } else if (

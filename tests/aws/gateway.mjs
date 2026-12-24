@@ -168,11 +168,7 @@ async function handle(request) {
   }
   // A link opened from an email carries a token, not the key.
   const emailed = /^\/auth\/reset-password\/[^/]+$/.test(url.pathname);
-  if (
-    !emailed &&
-    !signed(request) &&
-    request.headers.get("apikey") !== key
-  )
+  if (!emailed && !signed(request) && request.headers.get("apikey") !== key)
     return json(401, { code: "invalid_credential" });
   if (url.pathname.startsWith("/rest/")) return dataApi(request, url);
 

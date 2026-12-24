@@ -1,5 +1,5 @@
 import { describe, expect, test, beforeEach } from "vitest";
-import { getSiteUrl } from "./site-url";
+import { getSiteUrl, isOwnUrl } from "./site-url";
 
 describe("getSiteUrl", () => {
   beforeEach(() => {
@@ -29,4 +29,12 @@ describe("getSiteUrl", () => {
     process.env.NEXT_PUBLIC_SITE_URL = "https://helpdesk-first.vercel.app/";
     expect(getSiteUrl()).toBe("https://helpdesk-first.vercel.app");
   });
+});
+
+test("own links are the current and the former address, nothing similar", () => {
+  process.env.NEXT_PUBLIC_SITE_URL = "https://support.example.com";
+  expect(isOwnUrl("https://support.example.com/issues/x")).toBe(true);
+  expect(isOwnUrl("https://helpdesk-first.vercel.app/issues/x")).toBe(true);
+  expect(isOwnUrl("https://support.example.com.evil.test/x")).toBe(false);
+  delete process.env.NEXT_PUBLIC_SITE_URL;
 });

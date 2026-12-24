@@ -16,3 +16,13 @@ export function getSiteUrl(): string {
 
   return url.replace(/\/$/, "");
 }
+
+// Older tickets, guides and emails link to the address used before AWS.
+const FORMER_SITE_URL = "https://helpdesk-first.vercel.app";
+
+/** Whether a link points at this app, at its current or former address. */
+export function isOwnUrl(url: string): boolean {
+  return [getSiteUrl(), FORMER_SITE_URL].some((site) =>
+    url.startsWith(`${site}/`)
+  );
+}

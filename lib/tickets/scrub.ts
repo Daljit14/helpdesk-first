@@ -1,3 +1,4 @@
+import { isOwnUrl } from "@/lib/site-url";
 export const credentialPattern =
   /password\s*[:=]|passwd|\botp\b|\btoken\s*[:=]|bearer\s+[a-z0-9]|begin (rsa |ec )?private key|mfa code/i;
 
@@ -7,8 +8,6 @@ export function scrubLearningText(value: string, max: number): string {
   return normalized
     .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "[email removed]")
     .replace(/https?:\/\/[^\s]+/gi, (url) =>
-      url.startsWith("https://helpdesk-first.vercel.app/")
-        ? url
-        : "[link removed]"
+      isOwnUrl(url) ? url : "[link removed]"
     );
 }

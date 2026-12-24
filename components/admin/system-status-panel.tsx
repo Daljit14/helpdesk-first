@@ -50,9 +50,9 @@ const SERVICES: {
     key: "database",
     label: "Database",
     icon: Database,
-    about: "Supabase Postgres",
+    about: "Amplify PostgreSQL",
   },
-  { key: "auth", label: "Sign-in", icon: KeyRound, about: "Supabase Auth" },
+  { key: "auth", label: "Sign-in", icon: KeyRound, about: "Amplify sign-in" },
   {
     key: "storage",
     label: "File storage",

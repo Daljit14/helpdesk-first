@@ -110,7 +110,10 @@ function useCountUp(target: number | null, duration = 1100) {
     const origin = from.current;
     let frame = 0;
     const step = (now: number) => {
-      const t = Math.min(1, (now - start) / duration);
+      // rAF can hand us a frame time from just before `start`; clamp so the
+      // eased value never dips below the starting number (it showed as
+      // negative speeds for a moment).
+      const t = Math.min(1, Math.max(0, (now - start) / duration));
       const eased = 1 - Math.pow(1 - t, 3);
       const next = origin + (target - origin) * eased;
       setValue(next);
@@ -526,7 +529,7 @@ export function NetworkCheckWidget() {
               className="hf-nc-number text-5xl font-extrabold tabular-nums tracking-tight"
             >
               {phase === "done" && result?.downloadMbps !== null && result
-                ? speed.toFixed(1)
+                ? speed.toFixed(speed >= 100 ? 0 : 1)
                 : phase === "download"
                   ? "···"
                   : "—"}

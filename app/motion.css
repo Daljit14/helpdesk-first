@@ -13,6 +13,10 @@
      people who ask their device for reduced motion get a still page. */
 
 /* ---------- Logo ---------- */
+/* Let the pop's overshoot spill past the 32x32 box instead of being cut off. */
+.hf-logo {
+  overflow: visible;
+}
 .hf-logo .hf-logo-bubble {
   transform-box: fill-box;
   transform-origin: 25% 95%;

@@ -6,6 +6,7 @@ import { ArrowRight, Stethoscope } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CATALOG, catalogToolsForCategory } from "./tool-catalog";
 import { ToolRenderer } from "./tool-renderer";
+import { TabPill } from "@/components/ui/tab-pill";
 
 /**
  * "Check your device" section for a guide page: the self-check tools that
@@ -15,6 +16,7 @@ export function CategoryTools({ category }: { category: string }) {
   const ids = catalogToolsForCategory(category);
   const [active, setActive] = useState<string>(ids[0]);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const listRef = useRef<HTMLDivElement>(null);
   const current = ids.includes(active) ? active : ids[0];
 
   function onTabKey(e: KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -70,10 +72,12 @@ export function CategoryTools({ category }: { category: string }) {
 
       {ids.length > 1 && (
         <div
+          ref={listRef}
           role="tablist"
           aria-label="Self-check tools"
-          className="mt-4 flex flex-wrap gap-2"
+          className="hf-tablist relative mt-4 flex flex-wrap gap-2"
         >
+          <TabPill listRef={listRef} activeKey={current} />
           {ids.map((id, i) => {
             const meta = CATALOG[id];
             const Icon = meta.icon;

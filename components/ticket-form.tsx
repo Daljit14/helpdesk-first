@@ -132,7 +132,14 @@ export function TicketForm({
       {state?.error && (
         <p className="text-sm text-destructive">{state.error}</p>
       )}
-      <Button type="submit" disabled={pending || uploading}>
+      <Button
+        type="submit"
+        disabled={pending || uploading}
+        aria-busy={pending || undefined}
+        className="hf-progress-btn"
+        data-sending={pending || undefined}
+      >
+        <span aria-hidden="true" className="hf-btn-spinner" />
         {pending ? "Submitting…" : "Submit ticket"}
       </Button>
     </form>

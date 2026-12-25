@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+  type FormEvent,
+} from "react";
 import {
   ArrowUp,
   Camera,
@@ -88,6 +94,9 @@ export function HomeChat({
   initialPlatform?: string;
 }) {
   const router = useRouter();
+  // True while the assistant page is loading after "Get help", so the send
+  // button turns into a spinner instead of looking like nothing happened.
+  const [sending, startSending] = useTransition();
   const [problem, setProblem] = useState(initialQuery);
   const [device, setDevice] = useState<Device | "">(
     normalizePlatform(initialPlatform) ?? ""
@@ -133,7 +142,9 @@ export function HomeChat({
 
   function submit(event?: FormEvent) {
     event?.preventDefault();
-    if (canSubmit) router.push(assistantHref(problem));
+    if (!canSubmit || sending) return;
+    const href = assistantHref(problem);
+    startSending(() => router.push(href));
   }
 
   const popular = POPULAR_IDS.map((id) =>
@@ -196,9 +207,12 @@ export function HomeChat({
                 type="submit"
                 className="hfc-send-btn"
                 aria-label="Get help"
-                disabled={!canSubmit}
+                aria-busy={sending || undefined}
+                data-sending={sending || undefined}
+                disabled={!canSubmit || sending}
               >
-                <ArrowUp aria-hidden size={18} />
+                <ArrowUp aria-hidden size={18} className="hfc-send-arrow" />
+                <span aria-hidden="true" className="hfc-send-spinner" />
               </button>
             </div>
           </form>

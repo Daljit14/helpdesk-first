@@ -1,8 +1,9 @@
 "use client";
 
 import type { KeyboardEvent, ReactNode } from "react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { TabPill } from "@/components/ui/tab-pill";
 
 export type TicketDetailTab = {
   id: string;
@@ -67,15 +68,19 @@ export function TicketDetailTabs({
     document.getElementById(`ticket-tab-${nextTab.id}`)?.focus();
   }
 
+  const listRef = useRef<HTMLDivElement>(null);
+
   if (tabs.length === 0) return null;
 
   return (
     <div className="mt-6">
       <div
+        ref={listRef}
         role="tablist"
         aria-label="Ticket details"
-        className="flex flex-wrap gap-2"
+        className="hf-tablist relative flex flex-wrap gap-2"
       >
+        <TabPill listRef={listRef} activeKey={activeTab} />
         {tabs.map((tab, index) => {
           const selected = activeTab === tab.id;
           return (

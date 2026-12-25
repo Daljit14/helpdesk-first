@@ -1261,11 +1261,178 @@ html[data-chat] .hfc-content .hf-auth-title {
   }
 }
 
+/* ---------- Micro-interactions ----------
+   Small touches that show a press landed: a tab highlight that glides,
+   a send button that turns into a spinner, a bookmark that fills up and
+   rating thumbs that pop. These rules are unscoped so they work with or
+   without the chat UI. All of them switch off for reduced motion below. */
+
+/* Tab pill glide: one highlight slides behind the selected tab. */
+.hf-tablist > [role="tab"] {
+  position: relative;
+  z-index: 1;
+}
+.hf-tab-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  background: var(--primary);
+  pointer-events: none;
+  transition:
+    transform 0.38s cubic-bezier(0.34, 1.3, 0.64, 1),
+    width 0.38s cubic-bezier(0.34, 1.3, 0.64, 1),
+    height 0.38s cubic-bezier(0.34, 1.3, 0.64, 1);
+}
+.hf-tablist[data-pill-ready] > [role="tab"][aria-selected="true"] {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Button to progress: the arrow gives way to a spinner while loading. */
+.hfc-send-btn {
+  position: relative;
+}
+.hfc-send-btn > * {
+  grid-area: 1 / 1;
+}
+.hfc-send-arrow,
+.hfc-send-spinner {
+  transition:
+    opacity 0.2s,
+    transform 0.25s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.hfc-send-spinner,
+.hf-btn-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: hf-mi-spin 0.7s linear infinite;
+}
+.hfc-send-spinner {
+  opacity: 0;
+  transform: scale(0.4);
+}
+.hfc-send-btn[data-sending] {
+  opacity: 1 !important;
+  cursor: progress;
+}
+.hfc-send-btn[data-sending] .hfc-send-arrow {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.6);
+}
+.hfc-send-btn[data-sending] .hfc-send-spinner {
+  opacity: 1;
+  transform: none;
+}
+.hf-progress-btn .hf-btn-spinner {
+  /* Collapsed to nothing at rest; the negative margin cancels the
+     button's own gap so the label stays centred. */
+  width: 0;
+  margin-right: -6px;
+  border-width: 0;
+  opacity: 0;
+  transition:
+    width 0.25s ease,
+    margin 0.25s ease,
+    opacity 0.2s;
+}
+.hf-progress-btn[data-sending] {
+  cursor: progress;
+}
+.hf-progress-btn[data-sending] .hf-btn-spinner {
+  width: 16px;
+  margin-right: 2px;
+  border-width: 2px;
+  opacity: 1;
+}
+@keyframes hf-mi-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Liquid fill: the bookmark fills from the bottom and settles. */
+.hf-liquid {
+  display: inline-grid;
+  flex: none;
+}
+.hf-liquid > * {
+  grid-area: 1 / 1;
+}
+.hf-liquid-fill {
+  clip-path: inset(100% 0 0 0);
+}
+.hf-liquid[data-filled] .hf-liquid-fill {
+  clip-path: inset(0 0 0 0);
+}
+.hf-liquid[data-pop] {
+  animation: hf-mi-slosh 0.6s 0.3s ease-out both;
+}
+.hf-liquid[data-pop] .hf-liquid-fill {
+  animation: hf-mi-fill 0.45s cubic-bezier(0.5, 0, 0.2, 1) both;
+}
+@keyframes hf-mi-fill {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes hf-mi-slosh {
+  0%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: rotate(-9deg) scale(1.08);
+  }
+  60% {
+    transform: rotate(6deg);
+  }
+  80% {
+    transform: rotate(-2deg);
+  }
+}
+
+/* Rating thumbs pop when picked. */
+svg[data-pop] {
+  animation: hf-mi-pop 0.42s cubic-bezier(0.34, 1.6, 0.64, 1);
+}
+@keyframes hf-mi-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.35) rotate(-8deg);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hfc-sidebar,
   .hfc-scrim,
   .hfc-card,
-  .hfc-send-btn {
+  .hfc-send-btn,
+  .hfc-send-arrow,
+  .hfc-send-spinner,
+  .hf-tab-pill,
+  .hf-btn-spinner {
     transition: none !important;
+  }
+  .hf-liquid,
+  .hf-liquid-fill,
+  svg[data-pop] {
+    animation: none !important;
+  }
+  .hfc-send-spinner,
+  .hf-btn-spinner {
+    animation-duration: 1.6s;
   }
 }

@@ -35,13 +35,29 @@ export function GuideActions({
   const [totals, setTotals] = useState(initialTotals);
   const [showTicket, setShowTicket] = useState(false);
   const [isPending, startTransition] = useTransition();
+  // Which control the person just pressed, and a counter that remounts its
+  // icon so the little fill / pop animation plays once per press (and not
+  // on page load for an already-saved guide).
+  const [pressed, setPressed] = useState<{
+    target: "bookmark" | "up" | "down";
+    count: number;
+  } | null>(null);
   const loginHref = `/login?next=${encodeURIComponent(`/issues/${issueId}`)}`;
   const summary = ratingSummary(totals);
+
+  function markPressed(target: "bookmark" | "up" | "down") {
+    setPressed((current) => ({ target, count: (current?.count ?? 0) + 1 }));
+  }
+
+  function popKey(target: "bookmark" | "up" | "down") {
+    return pressed?.target === target ? `${target}-${pressed.count}` : target;
+  }
 
   function handleBookmark() {
     if (!user) return;
     const next = !bookmarked;
     setBookmarked(next);
+    markPressed("bookmark");
     startTransition(async () => {
       const result = await toggleBookmark(issueId);
       if ("error" in result) setBookmarked(!next);
@@ -54,6 +70,7 @@ export function GuideActions({
     const previous = vote;
     const next = nextVote;
     setVote(next);
+    markPressed(nextVote);
     setTotals((current) => ({
       up: current.up + (next === "up" ? 1 : 0) - (previous === "up" ? 1 : 0),
       down:
@@ -81,9 +98,18 @@ export function GuideActions({
             onClick={handleBookmark}
             disabled={isPending}
           >
-            <Bookmark
-              className={cn("mr-2 h-4 w-4", bookmarked && "fill-current")}
-            />
+            <span
+              key={popKey("bookmark")}
+              aria-hidden="true"
+              className="hf-liquid mr-2"
+              data-filled={bookmarked || undefined}
+              data-pop={
+                (pressed?.target === "bookmark" && bookmarked) || undefined
+              }
+            >
+              <Bookmark className="h-4 w-4" />
+              <Bookmark className="hf-liquid-fill h-4 w-4 fill-current" />
+            </span>
             {bookmarked ? "Bookmarked" : "Bookmark"}
           </Button>
         ) : (
@@ -106,7 +132,13 @@ export function GuideActions({
                 onClick={() => handleVote("up")}
                 disabled={isPending}
               >
-                <ThumbsUp className="mr-2 h-4 w-4" />
+                <ThumbsUp
+                  key={popKey("up")}
+                  className="mr-2 h-4 w-4"
+                  data-pop={
+                    (pressed?.target === "up" && vote === "up") || undefined
+                  }
+                />
                 {totals.up}
               </Button>
               <span className="text-sm text-muted-foreground">
@@ -120,7 +152,13 @@ export function GuideActions({
                 onClick={() => handleVote("down")}
                 disabled={isPending}
               >
-                <ThumbsDown className="mr-2 h-4 w-4" />
+                <ThumbsDown
+                  key={popKey("down")}
+                  className="mr-2 h-4 w-4"
+                  data-pop={
+                    (pressed?.target === "down" && vote === "down") || undefined
+                  }
+                />
                 {totals.down}
               </Button>
             </>

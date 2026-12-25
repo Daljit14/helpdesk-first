@@ -99,11 +99,16 @@ html[data-chat] :focus-visible {
   min-height: 100dvh;
   width: 100%;
 }
-.hfc-app ul,
-.hfc-app ol {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+/* In the base layer so Tailwind spacing on inner pages (mt-4, pl-5 and
+   the like on a list) still applies. Unlayered, this reset silently
+   removed every list's margin and padding, so lists sat right against
+   the text above them. */
+@layer base {
+  .hfc-app :where(ul, ol) {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
 }
 
 .hfc-sidebar {
@@ -1474,12 +1479,16 @@ html[data-chat] .hfc-content .hf-step-outcomes > button {
 html[data-chat] .hfc-content .hf-continue-deco {
   display: none;
 }
-html[data-chat] .hfc-content .hf-continue-resume {
+html[data-chat]
+  .hfc-content
+  .hf-continue-resume.hf-continue-resume.hf-continue-resume {
   border-radius: 999px;
   background: var(--hfc-btn);
   color: var(--hfc-btn-text);
 }
-html[data-chat] .hfc-content .hf-continue-resume:hover {
+html[data-chat]
+  .hfc-content
+  .hf-continue-resume.hf-continue-resume.hf-continue-resume:hover {
   background: color-mix(in srgb, var(--hfc-btn) 82%, var(--hfc-bg));
 }
 html[data-chat] .hfc-content .hf-continue-resume ~ button {

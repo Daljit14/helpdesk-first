@@ -277,6 +277,47 @@ describe("attachment actions", () => {
     });
     await expect(finalizeAttachmentUpload(attachmentId)).resolves.toEqual({
       status: "ready",
+      scanVerdict: "unscanned",
+    });
+  });
+
+  test.each([
+    ["unscanned", "ready"],
+    ["error", "ready"],
+    [null, "scanning"],
+  ])("never signs a URL for a %s scan", async (scan_verdict, status) => {
+    const { storage } = setupAdmin({
+      attachment: {
+        id: attachmentId,
+        organization_id: "org-1",
+        uploader_id: user.id,
+        status,
+        scan_verdict,
+        storage_path: "u/a.png",
+        deleted_at: null,
+      },
+      signedUrl: "https://private",
+    });
+    const result = await getAttachmentAccessUrl(attachmentId);
+    expect(result).toHaveProperty("error");
+    expect(storage.from).not.toHaveBeenCalled();
+  });
+
+  test("signs a URL for a clean ready attachment", async () => {
+    setupAdmin({
+      attachment: {
+        id: attachmentId,
+        organization_id: "org-1",
+        uploader_id: user.id,
+        status: "ready",
+        scan_verdict: "clean",
+        storage_path: "u/a.png",
+        deleted_at: null,
+      },
+      signedUrl: "https://private",
+    });
+    await expect(getAttachmentAccessUrl(attachmentId)).resolves.toEqual({
+      url: "https://private",
     });
   });
 

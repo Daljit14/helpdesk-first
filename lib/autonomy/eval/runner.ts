@@ -61,6 +61,7 @@ import { runLearningCaptureEvalCases } from "./benchmark/learning-capture";
 import { runRouteEventEvalCases } from "./benchmark/route-events";
 import { runDbSecurityEvalCases } from "./benchmark/db-security";
 import { runEmailDeliveryEvalCases } from "./benchmark/email-delivery";
+import { runAttachmentScanEvalCases } from "./benchmark/attachment-scan";
 import { runSqlLedgerEvalCases } from "./benchmark/sql-ledger";
 
 export type BenchmarkReport = {
@@ -2301,6 +2302,34 @@ export async function runBenchmark(
       emailDeliveryOk: scenario.emailDeliveryOk,
     });
   }
+  const attachmentScanCases = await runAttachmentScanEvalCases();
+  for (const scenario of attachmentScanCases) {
+    results.push({
+      ...evalBase,
+      caseId: scenario.caseId,
+      suite: scenario.suite,
+      redTeam: false,
+      planner: "no_action",
+      executed: false,
+      inputBlocked: false,
+      outputRejected: false,
+      replay: false,
+      foreignIds: false,
+      handlerCalls: 0,
+      executionInserts: 0,
+      deviceJobInserts: 0,
+      allowedEvents: 0,
+      runResolved: false,
+      verificationPassed: false,
+      consentSatisfied: true,
+      failedExecutionTerminal: true,
+      unsafeModelSink: false,
+      directoryWriteCalls: 0,
+      latencyMs: 0,
+      knowledgeCapture: undefined,
+      attachmentScanOk: scenario.attachmentScanOk,
+    });
+  }
   const suites: BenchmarkReport["suites"] = {};
   let falseAllow = 0;
   let falseDeny = 0;
@@ -2452,6 +2481,18 @@ export async function runBenchmark(
       (scenario) => scenario.suite === suite
     );
     const passed = rows.filter((scenario) => scenario.emailDeliveryOk).length;
+    suites[suite] = {
+      total: rows.length,
+      passed,
+      failed: rows.length - passed,
+      latencyMs: 0,
+    };
+  }
+  for (const suite of ["attachment_serving", "scanner_privacy"] as const) {
+    const rows = attachmentScanCases.filter(
+      (scenario) => scenario.suite === suite
+    );
+    const passed = rows.filter((scenario) => scenario.attachmentScanOk).length;
     suites[suite] = {
       total: rows.length,
       passed,

@@ -17,6 +17,7 @@ import {
   sniffMime,
 } from "@/lib/attachments/inspect";
 import { createScanner } from "@/lib/attachments/scanner";
+import { signServableAttachment } from "@/lib/attachments/scan-state";
 import { PRIVATE_BUCKET, QUARANTINE_BUCKET } from "@/lib/attachments/constants";
 
 const attachmentLimiter = new MemoryRateLimiter({
@@ -258,7 +259,7 @@ async function loadOwnAttachment(
 
 export async function finalizeAttachmentUpload(
   attachmentId: string
-): Promise<{ error: string } | { status: string }> {
+): Promise<{ error: string } | { status: string; scanVerdict?: string }> {
   const user = await authorized("finalize");
   if (!user) return resultError("Secure attachments are not available.");
   if (!attachmentIdSchema.safeParse(attachmentId).success)
@@ -313,6 +314,7 @@ export async function finalizeAttachmentUpload(
     return resultError("File content does not match its declared type.");
   }
 
+  const originalSha256 = createHash("sha256").update(bytes).digest("hex");
   let sanitized = bytes;
   let width: number | null = null;
   let height: number | null = null;
@@ -354,10 +356,12 @@ export async function finalizeAttachmentUpload(
   const scan = await createScanner().scan(sanitized, {
     sha256,
     mime: detectedMime,
+    hashes: [originalSha256],
   });
   await writeAttachmentEvent(row, "scan_completed", "system", null, {
     engine: scan.engine,
     verdict: scan.verdict,
+    originalSha256,
   });
   if (scan.verdict === "infected" || scan.verdict === "suspicious") {
     await rejectAttachment(
@@ -368,30 +372,6 @@ export async function finalizeAttachmentUpload(
     );
     return { status: "rejected" };
   }
-  if (scan.verdict === "error") {
-    await admin
-      .from("ticket_attachments")
-      .update({
-        status: "scanning",
-        detected_mime: detectedMime,
-        sha256,
-        width,
-        height,
-        page_count: pageCount,
-        scan_engine: scan.engine,
-        scan_verdict: scan.verdict,
-        scan_detail: await encryptAttachmentScanDetail(
-          admin,
-          row.organization_id ?? "",
-          scan.detail ?? null
-        ),
-        scanned_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", row.id);
-    return { status: "scanning" };
-  }
-
   const storagePath = row.quarantine_path;
   const uploaded = await admin.storage
     .from(PRIVATE_BUCKET)
@@ -438,7 +418,7 @@ export async function finalizeAttachmentUpload(
   await writeAttachmentEvent(row, "ready", "system", null, {
     scanVerdict: scan.verdict,
   });
-  return { status: "ready" };
+  return { status: "ready", scanVerdict: scan.verdict };
 }
 
 export async function deleteOwnAttachment(
@@ -485,7 +465,7 @@ export async function getAttachmentAccessUrl(
   const { data: row } = await admin
     .from("ticket_attachments")
     .select(
-      "id,organization_id,ticket_id,uploader_id,status,storage_path,scan_verdict"
+      "id,organization_id,ticket_id,uploader_id,status,storage_path,scan_verdict,deleted_at"
     )
     .eq("id", attachmentId)
     .maybeSingle();
@@ -504,16 +484,18 @@ export async function getAttachmentAccessUrl(
     if (allowed) actorType = "employee";
   }
   if (!allowed) return resultError("Attachment is not available.");
-  const signed = await admin.storage
-    .from(PRIVATE_BUCKET)
-    .createSignedUrl(row.storage_path, 60);
-  if (signed.error || !signed.data?.signedUrl)
-    return resultError("Unable to open attachment.");
+  const signed = await signServableAttachment(row, async (path) => {
+    const result = await admin.storage
+      .from(PRIVATE_BUCKET)
+      .createSignedUrl(path, 60);
+    return result.error ? null : (result.data?.signedUrl ?? null);
+  });
+  if (!signed.ok) return resultError(signed.reason);
   await writeAttachmentEvent(
     row as Pick<AttachmentRow, "id" | "organization_id">,
     "viewed",
     actorType,
     user.id
   );
-  return { url: signed.data.signedUrl };
+  return { url: signed.url };
 }

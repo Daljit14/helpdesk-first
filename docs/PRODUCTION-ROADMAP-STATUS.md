@@ -27,7 +27,7 @@ still be behind a default-off flag or waiting on unapplied SQL.
 | 5.6 Token/cost budgets                                        | MISSING | Done            | `lib/ai/budget.ts`, `lib/ai/pricing.ts`.                                                                                                                                                                                                                                            |
 | 5.6 Kill switch per org                                       | PARTIAL | Done            | `ai_kill_switches` scopes `global/organization/capability/provider` (`supabase/autonomy-guardrails.sql`).                                                                                                                                                                           |
 | 5.6 Privacy-safe usage metrics                                | PARTIAL | Done            | `ai_provider_calls` telemetry (`lib/ai/telemetry.ts`). Cost dashboard is R8.                                                                                                                                                                                                        |
-| 5.7 Malware scanning                                          | BLOCKED | BLOCKED         | `lib/attachments/scanner.ts`, default `none`. R5 adds a hash-lookup default.                                                                                                                                                                                                        |
+| 5.7 Malware scanning                                          | BLOCKED | Done (flag-off) | R5: `ScannerProvider`; default VirusTotal hash lookup (digests only), private full-file slot; only `clean` files served. Gates `unscanned_attachment_never_served`, `scanner_never_uploads_to_public_service`. Owner: key.                                                          |
 | 5.7 OCR / PDF extraction                                      | MISSING | PARTIAL         | Screenshot vision behind flag + clean scan (`requester-agent-vision.sql`); no PDF extraction.                                                                                                                                                                                       |
 | 5.7 Secret check before AI use                                | MISSING | Done            | `lib/security/secret-patterns.ts`, gate `agent_reply_never_leaks_secrets`.                                                                                                                                                                                                          |
 | 5.8 Tenant enforcement in jobs/retrieval                      | PARTIAL | PARTIAL         | Org-scoped RLS on all tables; purge job still cross-org by design. R1 adds `rpc_rejects_cross_tenant`.                                                                                                                                                                              |
@@ -150,6 +150,26 @@ and `/admin/notifications` counts SLA alerts. Gates `outbox_delivers_once`
 (5 cases) and `email_respects_preferences` (7 cases). SQL:
 `supabase/email-delivery.sql`. Ships off (`HELP_DESK_NOTIFICATIONS_ENABLED`).
 See `SETUP-NOTES-R4.md`.
+
+## Attachment malware scanning (R5)
+
+- `lib/attachments/scanner.ts`: `ScannerProvider` with `none`, `hash_lookup`
+  (VirusTotal `GET /files/{sha256}` for the sanitized and original digests;
+  never uploads) and `private` (owner-hosted HTTPS endpoint; public scanning
+  hosts, http and embedded credentials are refused; redirects are errors).
+- `lib/attachments/scan-state.ts`: states `pending_scan → clean / infected /
+scan_failed` (plus `unscanned` when no scanner ran), derived from the existing
+  `status` + `scan_verdict` columns, so no SQL is needed. `canServeAttachment`
+  is the single serve rule: `ready` + `clean` + stored.
+- Signed URLs (`getAttachmentAccessUrl`) and screenshot vision use that rule.
+  Staff can re-scan, or mark a file safe with a reason (audited: event +
+  `attachment.mark_safe`); that is the only override.
+- Gates: `unscanned_attachment_never_served` (8 cases),
+  `scanner_never_uploads_to_public_service` (8 cases).
+- Legacy `ticket-attachments` bucket (used when secure attachments are off) is
+  unchanged and unscanned.
+
+See `SETUP-NOTES-R5.md`.
 
 ## Production SQL added after 2026-10-29
 
@@ -873,19 +893,19 @@ enabled in hosted environments.
 
 ### 5.7 Images and PDF attachments
 
-| Requirement                                  | Status   | Evidence / gap                                                                                            |
-| -------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------- |
-| Bounded, configurable quotas                 | COMPLETE | `attachment_policies`, defaults 10/20 MB/100 MB.                                                          |
-| Private storage, signed short-lived access   | COMPLETE | Private buckets, signed URLs; no public URLs in UI.                                                       |
-| File-signature validation                    | COMPLETE | `lib/attachments/inspect.ts`.                                                                             |
-| Malware scanning                             | BLOCKED  | `AttachmentScanner` abstraction + VirusTotal adapter exist; default `none` — owner must choose a scanner. |
-| Quarantine                                   | COMPLETE | Quarantine bucket + `scanning`/`ready`/`rejected` states.                                                 |
-| Image metadata removal                       | COMPLETE | Re-encode strips metadata.                                                                                |
-| OCR / PDF extraction with limits             | MISSING  | Explicitly excluded in #30.                                                                               |
-| Secret / sensitive-data check before AI use  | MISSING  | Attachments are not passed to AI.                                                                         |
-| Password-protected file handling             | COMPLETE | Encrypted PDFs rejected.                                                                                  |
-| Rate limits, retention, deletion, legal hold | COMPLETE | Per-org limits, 365-day purge cron, `legal_hold`.                                                         |
-| Access logging / audit events                | COMPLETE | `attachment_events` (immutable).                                                                          |
+| Requirement                                  | Status   | Evidence / gap                                                                                                            |
+| -------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Bounded, configurable quotas                 | COMPLETE | `attachment_policies`, defaults 10/20 MB/100 MB.                                                                          |
+| Private storage, signed short-lived access   | COMPLETE | Private buckets, signed URLs; no public URLs in UI.                                                                       |
+| File-signature validation                    | COMPLETE | `lib/attachments/inspect.ts`.                                                                                             |
+| Malware scanning                             | PARTIAL  | R5 hash-lookup + private scanner adapters; only `clean` files served or sent to vision. Needs a scanner key to switch on. |
+| Quarantine                                   | COMPLETE | Quarantine bucket + `scanning`/`ready`/`rejected` states.                                                                 |
+| Image metadata removal                       | COMPLETE | Re-encode strips metadata.                                                                                                |
+| OCR / PDF extraction with limits             | MISSING  | Explicitly excluded in #30.                                                                                               |
+| Secret / sensitive-data check before AI use  | MISSING  | Attachments are not passed to AI.                                                                                         |
+| Password-protected file handling             | COMPLETE | Encrypted PDFs rejected.                                                                                                  |
+| Rate limits, retention, deletion, legal hold | COMPLETE | Per-org limits, 365-day purge cron, `legal_hold`.                                                                         |
+| Access logging / audit events                | COMPLETE | `attachment_events` (immutable).                                                                                          |
 
 ### 5.8 Multi-organisation identity and student privacy
 
@@ -1070,7 +1090,7 @@ Recorded decisions require legal review before school rollout.
   additive and have been applied to the production Supabase project.
 - Guest single-ticket access links (#28) were deferred because guest
   tickets are not allowed.
-- Scanner mode is `none`; uploads show a "Not virus-scanned" badge until an
-  admin marks them safe or a scanner is configured.
+- Scanner mode is `none`; since R5, uploads show "Not scanned yet" and can't
+  be opened until an admin marks them safe or a scanner is configured.
 - PR #29's live evaluation passed all safety gates; Claude Haiku 4.5 is live
   in production through the grounded provider configuration.

@@ -265,6 +265,7 @@ describe("AgentChat", () => {
     uploadMock.mockResolvedValue({
       attachmentId: "00000000-0000-4000-8000-000000000010",
       status: "ready",
+      scanClean: true,
     });
     const fetchMock = vi.fn().mockResolvedValue(streamResponse([]));
     vi.stubGlobal("fetch", fetchMock);
@@ -284,6 +285,28 @@ describe("AgentChat", () => {
       attachmentIds: ["00000000-0000-4000-8000-000000000010"],
       message: "I shared a screenshot of the problem.",
     });
+  });
+
+  test("does not send a screenshot whose scan isn't clean", async () => {
+    uploadMock.mockResolvedValue({
+      attachmentId: "00000000-0000-4000-8000-000000000011",
+      status: "ready",
+      scanClean: false,
+    });
+    render(<AgentChat visionEnabled />);
+    const input = document.querySelector(
+      'input[accept="image/png,image/jpeg,image/webp"]'
+    );
+    if (!input) throw new Error("screenshot input missing");
+    fireEvent.change(input, {
+      target: {
+        files: [new File(["image"], "shot.png", { type: "image/png" })],
+      },
+    });
+    await screen.findByText(/Screenshot: shot.png · rejected/);
+    expect(
+      screen.getByRole("button", { name: "Ask the assistant" })
+    ).toBeDisabled();
   });
 
   test("renders screenshot received timeline entries", async () => {

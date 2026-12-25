@@ -1010,6 +1010,16 @@ export function AgentChat({
                       });
                       return;
                     }
+                    if (result.status === "ready" && !result.scanClean) {
+                      setScreenshot({
+                        id: result.attachmentId,
+                        name: file.name,
+                        status: "rejected",
+                        error:
+                          "its security scan isn't clean, so it can't be read",
+                      });
+                      return;
+                    }
                     setScreenshot({
                       id: result.attachmentId,
                       name: file.name,

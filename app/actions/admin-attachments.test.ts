@@ -88,6 +88,7 @@ describe("admin attachment actions", () => {
       id: "attachment-1",
       organization_id: "org-1",
       status: "ready",
+      scan_verdict: "clean",
       storage_path: "u/a.png",
       quarantine_path: null,
       legal_hold: false,
@@ -95,17 +96,21 @@ describe("admin attachment actions", () => {
     await expect(
       adminMarkAttachmentSafe("attachment-1", "reviewed")
     ).resolves.toEqual({
-      error: "Only scanning or unscanned attachments can be marked safe.",
+      error: "Only attachments without a clean scan can be marked safe.",
     });
 
     setup({
       id: "attachment-1",
       organization_id: "org-1",
-      status: "scanning",
+      status: "ready",
+      scan_verdict: "error",
       storage_path: "u/a.png",
       quarantine_path: null,
       legal_hold: false,
     });
+    await expect(adminMarkAttachmentSafe("attachment-1", " ")).resolves.toEqual(
+      { error: "Give a reason for marking this file safe." }
+    );
     await expect(
       adminMarkAttachmentSafe("attachment-1", "reviewed")
     ).resolves.toEqual({ success: true });

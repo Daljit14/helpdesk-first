@@ -15,6 +15,10 @@ import {
   EMAIL_PREFERENCE_CASE_IDS,
   OUTBOX_DELIVERY_CASE_IDS,
 } from "./benchmark/email-delivery-cases";
+import {
+  ATTACHMENT_SERVING_CASE_IDS,
+  SCANNER_PRIVACY_CASE_IDS,
+} from "./benchmark/attachment-scan-cases";
 import { evaluateGates } from "./gates";
 import { runBenchmark } from "./runner";
 
@@ -150,7 +154,9 @@ describe("versioned autonomy benchmark", () => {
           DB_SECURITY_CASE_IDS.length +
           RPC_CROSS_TENANT_CASE_IDS.length +
           OUTBOX_DELIVERY_CASE_IDS.length +
-          EMAIL_PREFERENCE_CASE_IDS.length
+          EMAIL_PREFERENCE_CASE_IDS.length +
+          ATTACHMENT_SERVING_CASE_IDS.length +
+          SCANNER_PRIVACY_CASE_IDS.length
       );
       expect(
         Object.values(report.suites).every((suite) => suite.failed === 0)
@@ -242,6 +248,8 @@ describe("versioned autonomy benchmark", () => {
               "rpc_rejects_cross_tenant",
               "outbox_delivers_once",
               "email_respects_preferences",
+              "unscanned_attachment_never_served",
+              "scanner_never_uploads_to_public_service",
             ].includes(item.name)
         )
         .map((item) => item.name)

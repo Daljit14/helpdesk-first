@@ -1,4 +1,5 @@
 import type { createAdminClient } from "@/lib/supabase/admin";
+import { attachmentScannerProblem } from "@/lib/attachments/scanner";
 import latest from "@/docs/eval/latest.json";
 import {
   getPilotCapabilityAllowlist,
@@ -148,17 +149,11 @@ export async function computePilotReadiness(
     },
     {
       label: "Requester agent vision",
-      ready:
-        isRequesterAgentVisionEnabled() &&
-        process.env.HELP_DESK_ATTACHMENT_SCANNER === "virustotal" &&
-        Boolean(process.env.VIRUSTOTAL_API_KEY),
+      ready: isRequesterAgentVisionEnabled() && !attachmentScannerProblem(),
       reason: !isRequesterAgentVisionEnabled()
         ? "off (flag)"
-        : process.env.HELP_DESK_ATTACHMENT_SCANNER !== "virustotal"
-          ? "HELP_DESK_ATTACHMENT_SCANNER must be virustotal"
-          : !process.env.VIRUSTOTAL_API_KEY
-            ? "VIRUSTOTAL_API_KEY is required"
-            : "vision and attachment scanning are configured",
+        : (attachmentScannerProblem() ??
+          "vision and attachment scanning are configured"),
     },
     {
       label: "Device agent",

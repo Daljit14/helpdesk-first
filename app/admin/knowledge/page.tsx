@@ -17,7 +17,11 @@ import {
   isKnowledgeHealthEnabled,
   isKnowledgeLearningEnabled,
 } from "@/lib/admin/flags";
-import { listGuides, listRevisionsForGuides } from "@/lib/knowledge/governance";
+import {
+  listGuides,
+  listRevisionsForGuides,
+  type KnowledgeGuide,
+} from "@/lib/knowledge/governance";
 import { KnowledgeTable } from "@/components/admin/knowledge-table";
 import { KnowledgeDrafts } from "@/components/admin/knowledge-drafts";
 import { KnowledgeHealth } from "@/components/admin/knowledge-health";
@@ -77,14 +81,22 @@ export default async function KnowledgePage({
   if (!isKnowledgeGovernanceEnabled()) notFound();
   const session = await requireAdminPage("/admin/knowledge");
   const params = await searchParams;
-  const guides = await listGuides(session.organizationId, {
-    status: ["draft", "in_review", "approved", "retired"].includes(
-      params.status ?? ""
-    )
-      ? (params.status as never)
-      : undefined,
-    q: params.q,
-  });
+  const statusFilter = ["draft", "in_review", "approved", "retired"].includes(
+    params.status ?? ""
+  )
+    ? (params.status as KnowledgeGuide["status"])
+    : undefined;
+  const queryFilter = params.q?.trim().toLowerCase() ?? "";
+  // The number cards count every guide; only the table below follows the
+  // status and search filter, so clicking a card doesn't change the cards.
+  const allGuides = await listGuides(session.organizationId);
+  const guides = allGuides.filter(
+    (guide) =>
+      (!statusFilter || guide.status === statusFilter) &&
+      (!queryFilter ||
+        guide.title.toLowerCase().includes(queryFilter) ||
+        guide.slug.toLowerCase().includes(queryFilter))
+  );
   const [
     { data: calls },
     revisions,
@@ -113,8 +125,10 @@ export default async function KnowledgePage({
   ]);
   const captureEnabled = isKnowledgeCaptureEnabled();
 
-  const approved = guides.filter((guide) => guide.status === "approved").length;
-  const inReview = guides.filter(
+  const approved = allGuides.filter(
+    (guide) => guide.status === "approved"
+  ).length;
+  const inReview = allGuides.filter(
     (guide) => guide.status === "in_review"
   ).length;
   const draftsPending = drafts.filter(
@@ -130,7 +144,7 @@ export default async function KnowledgePage({
   const statusRows = (["approved", "in_review", "draft", "retired"] as const)
     .map((status) => ({
       key: STATUS_LABEL[status],
-      count: guides.filter((guide) => guide.status === status).length,
+      count: allGuides.filter((guide) => guide.status === status).length,
     }))
     .filter((row) => row.count > 0);
   const aiEnabled = process.env.HELP_DESK_AI_ENABLED === "true";
@@ -153,7 +167,7 @@ export default async function KnowledgePage({
         tone="forest"
       >
         <div className="flex flex-wrap gap-2">
-          <HeroChip label="Guides" value={guides.length} />
+          <HeroChip label="Guides" value={allGuides.length} />
           <HeroChip label="Approved" value={approved} />
           {isKnowledgeLearningEnabled() && (
             <HeroChip
@@ -172,7 +186,7 @@ export default async function KnowledgePage({
         <StatTile
           label="Guides"
           href="/admin/knowledge#guides"
-          value={guides.length}
+          value={allGuides.length}
           icon={BookOpen}
           index={0}
         />
@@ -183,7 +197,7 @@ export default async function KnowledgePage({
           icon={CheckCircle2}
           tone="good"
           index={1}
-          progress={guides.length ? approved / guides.length : 0}
+          progress={allGuides.length ? approved / allGuides.length : 0}
           hint={`${inReview} in review`}
         />
         <StatTile
@@ -245,6 +259,8 @@ export default async function KnowledgePage({
       <div id="guides" className="scroll-mt-20">
         <KnowledgeTable
           guides={guides}
+          initialStatus={statusFilter ?? ""}
+          initialQuery={params.q ?? ""}
           canWrite={session.role === "org_admin"}
           revisions={revisions}
         />

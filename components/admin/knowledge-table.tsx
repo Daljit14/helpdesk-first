@@ -48,16 +48,21 @@ export function KnowledgeTable({
   guides,
   canWrite,
   revisions,
+  initialStatus = "",
+  initialQuery = "",
 }: {
   guides: KnowledgeGuide[];
   canWrite: boolean;
   revisions: Record<string, GuideRevision[]>;
+  /** The filter the page was opened with, so the controls show it. */
+  initialStatus?: string;
+  initialQuery?: string;
 }) {
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
   const [reviewer, setReviewer] = useState("");
-  const [query, setQuery] = useState("");
-  const [status, setStatus] = useState("");
+  const [query, setQuery] = useState(initialQuery);
+  const [status, setStatus] = useState(initialStatus);
   function transition(guideId: string, to: GuideStatus) {
     startTransition(async () => {
       const result = await transitionKnowledgeGuide({

@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import {
+  attachmentScannerProblem,
   createScanner,
   isPublicScanServiceHost,
   NoScanner,
@@ -131,6 +132,34 @@ describe("attachment scanners", () => {
     });
     expect(isPublicScanServiceHost("sub.VirusTotal.com.")).toBe(true);
     expect(isPublicScanServiceHost("notvirustotal.com")).toBe(false);
+  });
+
+  test("attachmentScannerProblem accepts every working scanner", () => {
+    expect(attachmentScannerProblem({ VIRUSTOTAL_API_KEY: "k" })).toBeNull();
+    expect(
+      attachmentScannerProblem({
+        HELP_DESK_ATTACHMENT_SCANNER: "hash_lookup",
+        VIRUSTOTAL_API_KEY: "k",
+      })
+    ).toBeNull();
+    expect(
+      attachmentScannerProblem({
+        HELP_DESK_ATTACHMENT_SCANNER: "private",
+        HELP_DESK_PRIVATE_SCANNER_URL: "https://scan.example.org",
+        HELP_DESK_PRIVATE_SCANNER_TOKEN: "t",
+      })
+    ).toBeNull();
+    expect(attachmentScannerProblem({})).not.toBeNull();
+    expect(
+      attachmentScannerProblem({ HELP_DESK_ATTACHMENT_SCANNER: "none" })
+    ).not.toBeNull();
+    expect(
+      attachmentScannerProblem({
+        HELP_DESK_ATTACHMENT_SCANNER: "private",
+        HELP_DESK_PRIVATE_SCANNER_URL: "https://www.virustotal.com/x",
+        HELP_DESK_PRIVATE_SCANNER_TOKEN: "t",
+      })
+    ).not.toBeNull();
   });
 
   test("createScanner selects adapters from env", () => {

@@ -258,6 +258,25 @@ export class PrivateHttpScanner implements ScannerProvider {
   }
 }
 
+/** Why the configured scanner can't produce a clean verdict, or null when it can. */
+export function attachmentScannerProblem(
+  env: Env = process.env
+): string | null {
+  const choice = (env.HELP_DESK_ATTACHMENT_SCANNER ?? "").trim().toLowerCase();
+  if (["", "hash_lookup", "virustotal"].includes(choice))
+    return env.VIRUSTOTAL_API_KEY
+      ? null
+      : "HELP_DESK_ATTACHMENT_SCANNER must be hash_lookup (with VIRUSTOTAL_API_KEY) or private";
+  if (choice === "private")
+    return (
+      privateScannerUrlProblem(env.HELP_DESK_PRIVATE_SCANNER_URL ?? "") ??
+      (env.HELP_DESK_PRIVATE_SCANNER_TOKEN
+        ? null
+        : "HELP_DESK_PRIVATE_SCANNER_TOKEN is not set.")
+    );
+  return "HELP_DESK_ATTACHMENT_SCANNER must be hash_lookup (with VIRUSTOTAL_API_KEY) or private";
+}
+
 /**
  * `HELP_DESK_ATTACHMENT_SCANNER`:
  * - unset: hash lookup when `VIRUSTOTAL_API_KEY` is set, otherwise none;

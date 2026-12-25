@@ -18,6 +18,34 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { AdminShell } from "@/components/admin/v2/admin-shell";
 import { buildDepartments } from "@/components/admin/v2/departments";
 import { isUiV2Enabled } from "@/lib/ui-v2";
+import { isUiChatEnabled } from "@/lib/ui-chat";
+
+/** Signed-out pages (sign in) in the help site's look: top bar and content. */
+function SignedOutAdminLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="hfc-app hf-adm-shell">
+      <div className="hfc-main">
+        <header className="hfc-topbar">
+          <Link href="/" className="hfc-title-btn">
+            <BrandMark className="h-7 w-7" />
+            HelpDesk First
+            <span className="hfc-muted">Staff console</span>
+          </Link>
+          <span className="hfc-spacer" />
+          <AdminThemeToggle />
+        </header>
+        <div
+          id="main-content"
+          role="main"
+          tabIndex={-1}
+          className="hfc-content hfc-adm flex flex-col"
+        >
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -170,6 +198,9 @@ export default async function AdminLayout({
   children: React.ReactNode;
 }) {
   const session = await getAdminSession();
+  if (!session && isUiChatEnabled()) {
+    return <SignedOutAdminLayout>{children}</SignedOutAdminLayout>;
+  }
   if (!isUiV2Enabled() || !session) {
     return <LegacyAdminLayout session={session}>{children}</LegacyAdminLayout>;
   }

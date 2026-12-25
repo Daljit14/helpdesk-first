@@ -1,7 +1,10 @@
 import { notFound } from "next/navigation";
 import { AlertTriangle, Bell, CheckCircle2, Clock, Inbox } from "lucide-react";
 import { requireAdminPage } from "@/lib/admin/auth";
-import { getNotificationOutbox } from "@/app/actions/notifications";
+import {
+  getNotificationCounts,
+  getNotificationOutbox,
+} from "@/app/actions/notifications";
 import { NotificationOutbox } from "@/components/admin/notification-outbox";
 import {
   AdminHero,
@@ -14,26 +17,19 @@ import {
 
 export const dynamic = "force-dynamic";
 
-function summarize(rows: { status: string; event_type?: string | null }[]) {
-  const count = (...statuses: string[]) =>
-    rows.filter((row) => statuses.includes(row.status)).length;
-  return {
-    total: rows.length,
-    pending: count("pending", "sending"),
-    sent: count("sent"),
-    failed: count("failed", "dead"),
-    dead: count("dead"),
-    skipped: count("skipped"),
-    slaAlerts: rows.filter((row) => row.event_type?.startsWith("sla.")).length,
-  };
-}
-
-export default async function NotificationsPage() {
+export default async function NotificationsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ status?: string }>;
+}) {
   const session = await requireAdminPage("/admin/notifications");
   if (!session) notFound();
-  const rows = await getNotificationOutbox(session.organizationId);
-  if (!rows) notFound();
-  const stats = summarize(rows);
+  const { status } = await searchParams;
+  const [rows, stats] = await Promise.all([
+    getNotificationOutbox(session.organizationId, status),
+    getNotificationCounts(session.organizationId),
+  ]);
+  if (!rows || !stats) notFound();
   const deliveryRate = stats.total > 0 ? stats.sent / stats.total : 0;
   return (
     <AdminPage>
@@ -66,15 +62,13 @@ export default async function NotificationsPage() {
           label="Total"
           value={stats.total}
           icon={Inbox}
-          index={0}
-          hint="latest 200 notifications"
+          hint="all notifications"
         />
         <StatTile
           label="Pending"
           value={stats.pending}
           icon={Clock}
           tone="warn"
-          index={1}
           hint="pending or sending"
         />
         <StatTile
@@ -82,7 +76,6 @@ export default async function NotificationsPage() {
           value={stats.sent}
           icon={CheckCircle2}
           tone="good"
-          index={2}
           progress={deliveryRate}
           hint={`${Math.round(deliveryRate * 100)}% delivered`}
         />
@@ -91,7 +84,6 @@ export default async function NotificationsPage() {
           value={stats.failed}
           icon={AlertTriangle}
           tone="danger"
-          index={3}
         />
       </StatGrid>
 
@@ -99,10 +91,10 @@ export default async function NotificationsPage() {
         title="Outbox"
         description="Filter by status and replay dead notifications."
         icon={Bell}
-        delay={0.1}
       >
         <NotificationOutbox
           rows={rows}
+          status={status ?? "all"}
           canReplay={session.role === "org_admin"}
         />
       </Panel>

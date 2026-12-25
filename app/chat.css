@@ -1514,3 +1514,242 @@ html[data-chat]:not(.dark)
     height: 40px;
   }
 }
+
+/* ---------- Staff console (/admin): same shell and look as the help site ----------
+   The admin shell reuses the hfc- sidebar, top bar and content classes, so the
+   "Every other page" rules above already flatten its pages. What follows only
+   covers parts the help site doesn't have (department search, badges) and the
+   admin's own gradient banner classes. */
+.hfc-adm-mobile-only {
+  display: none;
+}
+.hfc-adm-nav {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.hfc-adm-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  margin: 6px 2px 0;
+  padding: 0 10px;
+  border: 1px solid var(--hfc-border);
+  border-radius: 10px;
+  background: var(--hfc-bg);
+  color: var(--hfc-text-3);
+}
+.hfc-adm-search:focus-within {
+  border-color: var(--hfc-text-3);
+}
+.hfc-adm-search input,
+.hfc-adm-ticket-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--hfc-text);
+  font-size: 14px;
+  outline: none;
+}
+.hfc-adm-empty {
+  padding: 24px 10px;
+  font-size: 14px;
+  text-align: center;
+  color: var(--hfc-text-3);
+}
+.hfc-adm-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--hfc-danger);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+}
+.hfc-adm-tag {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--hfc-surface-2);
+  color: var(--hfc-text-3);
+  font-size: 11px;
+  font-weight: 500;
+}
+.hfc-adm-disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.hfc-adm-disabled:hover {
+  background: none;
+}
+.hfc-dot[data-state="degraded"] {
+  background: var(--hfc-warn);
+}
+.hfc-dot[data-state="down"] {
+  background: var(--hfc-danger);
+}
+.hfc-dot[data-state="unknown"] {
+  background: var(--hfc-text-3);
+}
+.hfc-adm-ticket-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(320px, 30vw);
+  height: 40px;
+  margin-right: 4px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--hfc-surface);
+  color: var(--hfc-text-3);
+}
+.hfc-adm-bell {
+  position: relative;
+}
+.hfc-adm-bell-count {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border: 2px solid var(--hfc-bg);
+  border-radius: 999px;
+  background: var(--hfc-danger);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+}
+.hf-adm-shell .hfc-title-btn {
+  min-width: 0;
+}
+.hfc-adm-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(0, 0, 0, 0.4);
+}
+.hfc-adm-drawer {
+  display: flex;
+  flex-direction: column;
+  width: min(300px, 86vw);
+  height: 100vh;
+  height: 100dvh;
+  padding: calc(8px + env(safe-area-inset-top)) 8px
+    calc(8px + env(safe-area-inset-bottom))
+    calc(8px + env(safe-area-inset-left));
+  background: var(--hfc-sidebar);
+  box-shadow: 0 0 40px rgba(0, 0, 0, 0.25);
+  overscroll-behavior: contain;
+  animation: hfc-adm-drawer-in 0.25s ease both;
+}
+@keyframes hfc-adm-drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hfc-adm-drawer {
+    animation: none;
+  }
+}
+@media (max-width: 899px) {
+  .hfc-adm-desktop,
+  .hfc-adm-desktop-only {
+    display: none;
+  }
+  .hfc-adm-mobile-only {
+    display: inline-grid;
+  }
+  .hfc-adm-search input,
+  .hfc-adm-ticket-search input {
+    font-size: 16px;
+  }
+}
+@media (max-width: 767px) {
+  .hfc-adm-ticket-search {
+    display: none;
+  }
+}
+@media (max-width: 520px) {
+  .hf-adm-shell .hfc-adm-title-brand {
+    display: none;
+  }
+}
+@media (max-width: 420px) {
+  .hf-adm-shell .hfc-title-btn .hfc-muted {
+    display: inline;
+    color: var(--hfc-text);
+    font-weight: 600;
+  }
+}
+
+/* Admin banners ("hf-adm-hero") become the help site's plain grey panel. */
+html[data-chat] .hfc-adm .hf-adm-hero {
+  background: var(--hfc-surface);
+  color: var(--hfc-text);
+  border-radius: var(--hfc-radius);
+  box-shadow: none;
+}
+html[data-chat]
+  .hfc-adm
+  .hf-adm-hero
+  :is([class~="text-white"], [class*="text-white/"]) {
+  color: var(--hfc-text-2);
+}
+html[data-chat] .hfc-adm .hf-adm-hero :is(h1, h2, strong) {
+  color: var(--hfc-text);
+}
+html[data-chat] .hfc-adm .hf-adm-hero [class*="bg-white/"] {
+  background: var(--hfc-bg);
+}
+html[data-chat] .hfc-adm .hf-adm-hero [class*="border-white/"] {
+  border-color: var(--hfc-border);
+}
+html[data-chat] .hfc-adm .hf-adm-hero button.bg-white {
+  background: var(--hfc-btn);
+  color: var(--hfc-btn-text);
+}
+
+/* Cards stay put on hover, like the help site's cards. */
+html[data-chat]
+  .hfc-adm
+  :is(.hf-adm-card, [class*="hover:-translate-y"]):hover {
+  transform: none;
+  box-shadow: none;
+}
+html[data-chat] .hfc-adm .hf-adm-card:hover {
+  border-color: var(--hfc-border);
+}
+
+/* Meter bars: one calm colour instead of purple-to-pink gradients. */
+html[data-chat] .hfc-adm .hf-adm-bar {
+  background: var(--hfc-accent);
+}
+html[data-chat] .hfc-adm .hf-adm-hot {
+  background: var(--hfc-danger);
+}
+
+/* Rows and menu items appear at once instead of sliding in one by one. */
+html[data-chat] .hfc-adm :is(.hf-adm-row, table tbody tr) {
+  animation: none;
+}
+
+/* Filled action buttons: the help site's round black button. */
+html[data-chat]
+  .hfc-adm
+  :is(button, a):is(.bg-primary, [class*="bg-primary "]):not(
+    [role="tab"],
+    [role="switch"]
+  ) {
+  border-radius: 999px;
+}

@@ -1,24 +1,25 @@
 "use client";
 
 import { Moon, Sun } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { useTheme } from "@/components/theme-provider";
 
+/** Same round icon button as the theme switch on the help site. */
 export function AdminThemeToggle() {
   const { theme, toggleTheme } = useTheme();
+  const label = theme === "dark" ? "Use light theme" : "Use dark theme";
   return (
-    <Button
+    <button
       type="button"
-      variant="ghost"
-      size="icon"
+      className="hfc-icon-btn"
       onClick={toggleTheme}
-      aria-label={theme === "dark" ? "Use light theme" : "Use dark theme"}
+      aria-label={label}
+      title={label}
     >
       {theme === "dark" ? (
-        <Sun className="h-4 w-4" aria-hidden />
+        <Sun aria-hidden size={20} className="hf-mi-theme-icon" />
       ) : (
-        <Moon className="h-4 w-4" aria-hidden />
+        <Moon aria-hidden size={20} className="hf-mi-theme-icon" />
       )}
-    </Button>
+    </button>
   );
 }

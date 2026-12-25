@@ -175,13 +175,6 @@ body {
   .adm-page .glass-strong {
     border-radius: var(--radius-3xl);
   }
-  .hf-adm-spark {
-    position: absolute;
-    bottom: 10px;
-    border-radius: 9999px;
-    background: rgb(255 255 255 / 0.7);
-    pointer-events: none;
-  }
   .hf-adm-card {
     position: relative;
     overflow: hidden;
@@ -221,9 +214,6 @@ body {
   }
   .hf-adm-row {
     animation: hf-rise 0.3s ease both;
-  }
-  .hf-adm-nav-in {
-    animation: hf-adm-slide 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   }
 
   /* ---- HelpDesk First motion kit (D+ design) ---- */
@@ -1739,16 +1729,6 @@ body {
   }
   to {
     transform: scaleY(1);
-  }
-}
-@keyframes hf-adm-slide {
-  from {
-    opacity: 0;
-    transform: translateX(-10px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
   }
 }
 @keyframes hf-adm-reveal {

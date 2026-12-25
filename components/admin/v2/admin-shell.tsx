@@ -312,7 +312,6 @@ export function AdminShell({
           <Link
             href="/admin/operations"
             className="hfc-brand"
-            aria-label="HelpDesk First operations home"
             onClick={() => navigation(true)}
           >
             <BrandMark />
@@ -510,7 +509,11 @@ export function AdminShell({
               <PanelLeft aria-hidden size={20} />
             </button>
           )}
-          <Link href="/admin/operations" className="hfc-title-btn">
+          <Link
+            href="/admin/operations"
+            className="hfc-title-btn"
+            aria-label="HelpDesk First operations home"
+          >
             <BrandMark className="hfc-topbar-logo h-7 w-7" />
             <span className="hfc-adm-title-brand">HelpDesk First</span>
             <span className="hfc-muted">{current?.label ?? "Admin"}</span>

@@ -19,6 +19,7 @@ const querySchema = z
         "In Progress",
         "Waiting",
         "Reopened",
+        "Pending Verification",
         "Resolved",
         "Closed",
         "open",
@@ -53,6 +54,10 @@ const querySchema = z
     risk: z.enum(["low", "medium", "high"]).optional(),
     handoffReason: z.string().trim().min(1).max(80).optional(),
     showExcluded: z.coerce.boolean().optional(),
+    allTime: z
+      .enum(["true", "false"])
+      .optional()
+      .transform((value) => value === "true"),
     page: z.coerce.number().int().min(1).default(1),
     pageSize: z.coerce.number().int().min(10).max(100).default(25),
   })
@@ -81,7 +86,7 @@ function parseFilters(request: Request): AdminFilters {
     ]);
   }
   const maxRange = 90 * 24 * 60 * 60 * 1000;
-  if (rangeEnd.getTime() - fromDate.getTime() > maxRange) {
+  if (!parsed.allTime && rangeEnd.getTime() - fromDate.getTime() > maxRange) {
     from = new Date(rangeEnd.getTime() - maxRange).toISOString();
   }
   return {
@@ -98,6 +103,7 @@ function parseFilters(request: Request): AdminFilters {
     risk: parsed.risk,
     handoffReason: parsed.handoffReason,
     showExcluded: parsed.showExcluded,
+    allTime: parsed.allTime || undefined,
     queue: isTicketWorkflowEnabled() ? parsed.queue : undefined,
     page: parsed.page,
     pageSize: parsed.pageSize,

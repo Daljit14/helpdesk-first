@@ -408,3 +408,58 @@ test("SLA at risk queue returns breached and due-soon tickets only", async () =>
   expect(firstPage.tickets.total).toBe(2);
   expect(secondPage.tickets.total).toBe(2);
 });
+
+test("lists open tickets of every age the way the Open tickets card counts them", async () => {
+  vi.stubEnv("OPERATIONS_PSEUDONYM_SALT", "test-salt");
+  mocks.isResolutionTrackingEnabled.mockReturnValue(false);
+  const ticketBuilder = {
+    select: vi.fn(() => ticketBuilder),
+    eq: vi.fn(() => ticketBuilder),
+    in: vi.fn(() => ticketBuilder),
+    gte: vi.fn(() => ticketBuilder),
+    lte: vi.fn(() => ticketBuilder),
+    order: vi.fn(() => ticketBuilder),
+    range: vi.fn().mockResolvedValue({ data: [], count: 0, error: null }),
+  };
+  const organizationBuilder = {
+    select: vi.fn(() => organizationBuilder),
+    eq: vi.fn(() => organizationBuilder),
+    maybeSingle: vi
+      .fn()
+      .mockResolvedValue({ data: { name: "Org A" }, error: null }),
+  };
+  mocks.createAdminClient.mockReturnValue({
+    rpc: vi.fn().mockResolvedValue({ data: {}, error: null }),
+    from: vi.fn((table: string) =>
+      table === "tickets" ? ticketBuilder : organizationBuilder
+    ),
+  });
+
+  await getOperationsData(session, {
+    from: "2025-01-01T00:00:00.000Z",
+    to: "2025-01-02T00:00:00.000Z",
+    allTime: true,
+    page: 1,
+    pageSize: 25,
+    status: "open",
+  });
+
+  expect(ticketBuilder.gte).not.toHaveBeenCalledWith(
+    "created_at",
+    expect.anything()
+  );
+  expect(ticketBuilder.lte).not.toHaveBeenCalled();
+  const statuses = (
+    ticketBuilder.in.mock.calls as unknown as [string, string[]][]
+  ).find(([column]) => column === "status")?.[1];
+  expect(statuses).toEqual(
+    expect.arrayContaining([
+      "Needs Human",
+      "AI Resolving",
+      "Waiting for User",
+      "Pending Verification",
+      "In Progress",
+      "New",
+    ])
+  );
+});

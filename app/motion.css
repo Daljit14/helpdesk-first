@@ -36,10 +36,11 @@
 }
 
 /* ---------- Network check: progress rail (not buttons) ---------- */
-.hf-nc-rail {
+.hf-nc-rail,
+html[data-chat] .hfc-content .hf-nc-rail {
   display: flex;
   align-items: center;
-  margin: 24px 0 0;
+  margin: 28px 0 4px;
   padding: 0;
   list-style: none;
 }
@@ -108,6 +109,20 @@
 }
 .hf-nc-link[data-fill="full"]::after {
   scale: 1 1;
+}
+
+/* Ping sample bars keep their colours inside the calm grey panel. */
+html[data-chat] .hfc-content .hf-nc-bar {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+html[data-chat] .hfc-content .hf-nc-bar[data-tone="good"] {
+  background: linear-gradient(180deg, #5ee0a8, #12805c);
+}
+html[data-chat] .hfc-content .hf-nc-bar[data-tone="warn"] {
+  background: linear-gradient(180deg, #ffd27c, #e08a00);
+}
+html[data-chat] .hfc-content .hf-nc-bar[data-tone="bad"] {
+  background: linear-gradient(180deg, #ff9bb3, #e0245e);
 }
 
 /* ---------- Network check: dial ---------- */

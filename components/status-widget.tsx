@@ -628,13 +628,13 @@ export function StatusWidget() {
         </dl>
       </section>
 
-      <div className="mt-8 flex items-end justify-between gap-3">
+      <div className="mt-8 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between sm:gap-3">
         <h2 className="text-xl font-extrabold">Services</h2>
         <p className="text-xs font-semibold text-muted-foreground">
           Each bar is one check while this page is open
         </p>
       </div>
-      <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+      <ul className="mt-4 grid gap-3 sm:grid-cols-2">
         {rows.map((capability, index) => (
           <CapabilityCard
             key={capability.name}

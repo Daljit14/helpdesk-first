@@ -67,7 +67,7 @@ export function RecentlyViewed({
               type="button"
               variant="ghost"
               size="icon"
-              className="absolute right-2 top-2 z-10 h-7 w-7"
+              className="absolute right-1.5 top-1.5 z-10 h-9 w-9"
               onClick={() => removeRecentlyViewed(issue.id)}
               aria-label={`Remove ${issue.title} from recently viewed`}
             >

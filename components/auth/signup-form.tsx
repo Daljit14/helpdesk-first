@@ -237,7 +237,7 @@ export function SignupForm({
                 ? "signup-primaryDevice-error"
                 : undefined
             }
-            className="hf-auth-select flex h-12 w-full rounded-2xl border border-input bg-card px-4 pr-10 text-[15px] transition-[border-color,box-shadow] focus-visible:border-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15"
+            className="hf-auth-select flex h-12 w-full rounded-2xl border border-input bg-card px-4 pr-10 text-base sm:text-[15px] transition-[border-color,box-shadow] focus-visible:border-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15"
           >
             <option value="">Choose a device</option>
             {SIGNUP_DEVICES.map((device) => (

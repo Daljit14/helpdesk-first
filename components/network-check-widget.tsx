@@ -546,7 +546,7 @@ export function NetworkCheckWidget() {
 
         {/* ---------- Metrics ---------- */}
         <div className="grid content-start gap-4">
-          <div className="grid grid-cols-3 gap-3">
+          <div className="hf-nc-metrics grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
             <Metric
               icon={result && !result.online ? WifiOff : CheckCircle2}
               label="Status"
@@ -711,14 +711,14 @@ function Metric({
   tone: "good" | "warn" | "bad" | "idle" | string;
 }) {
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/5 p-3.5">
+    <div className="min-w-0 rounded-2xl border border-white/10 bg-white/5 p-3 first:col-span-2 sm:p-3.5 sm:first:col-span-1">
       <p className="flex items-center gap-1.5 text-xs font-bold text-white/60">
         <Icon className="h-3.5 w-3.5" aria-hidden />
         {label}
       </p>
       <p
         className={cn(
-          "mt-1.5 text-lg font-extrabold tabular-nums",
+          "mt-1.5 break-words text-lg font-extrabold leading-tight tabular-nums",
           tone === "good" && "text-[#5ee0a8]",
           tone === "warn" && "text-[#ffd27c]",
           tone === "bad" && "text-[#ff9bb3]",

@@ -479,7 +479,7 @@ export function TroubleshootingGuide({
 
   return (
     <div className="mx-auto w-full max-w-6xl">
-      <div className="lg:grid lg:grid-cols-[minmax(0,760px)_280px] lg:items-start lg:gap-10">
+      <div className="xl:grid xl:grid-cols-[minmax(0,760px)_280px] xl:items-start xl:gap-10">
         <div className="min-w-0">
           <div className="mb-6">
             <BackToResults />
@@ -501,7 +501,7 @@ export function TroubleshootingGuide({
                   onChange={(event) =>
                     handlePlatformChange(event.target.value as Platform)
                   }
-                  className="rounded-md border border-input bg-background px-2 py-1 text-foreground"
+                  className="min-h-10 rounded-md border border-input bg-background px-2 py-1 text-base text-foreground sm:text-sm"
                 >
                   {issue.devices.map((device) => (
                     <option key={device} value={device}>
@@ -701,7 +701,7 @@ export function TroubleshootingGuide({
         </div>
         <nav
           aria-label="Guide outline"
-          className="sticky top-24 mt-8 hidden rounded-2xl border border-border bg-card p-4 shadow-sm lg:block"
+          className="sticky top-24 mt-8 hidden rounded-2xl border border-border bg-card p-4 shadow-sm xl:block"
         >
           <p className="font-medium">Guide outline</p>
           <ol className="mt-3 space-y-2.5 text-sm">
@@ -855,7 +855,7 @@ function StepView({
             >
               {isLast ? "Last step — is it fixed now?" : "How did it go?"}
             </p>
-            <div className="grid gap-2.5 sm:grid-cols-2">
+            <div className="hf-step-outcomes grid gap-2.5 sm:grid-cols-2">
               <Button
                 type="button"
                 variant="default"

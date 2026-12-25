@@ -35,7 +35,7 @@ export function PlatformButtons({
   if (variant === "pills") {
     return (
       <div
-        className="flex gap-2 overflow-x-auto pb-1 hf-scrollbar"
+        className="flex gap-2 overflow-x-auto pb-1 hf-scrollbar sm:flex-wrap sm:overflow-visible sm:pb-0"
         role="group"
         aria-label="Filter by platform"
       >

@@ -1,30 +1,61 @@
 import { cn } from "@/lib/utils";
 
 /**
- * HelpDesk First logo: a violet circle with a lifebuoy and a small marigold
- * dot. Decorative; always pair it with the visible "HelpDesk First" name.
+ * HelpDesk First logo: a chat bubble (support) in a violet-to-cyan
+ * gradient with a white pulse line (live device checks) and a small
+ * marigold spark. On first paint the bubble pops in, the pulse draws
+ * itself and the spark lights up; hovering the brand link replays it.
+ * The animation lives in app/motion.css and is off for reduced motion.
+ * Decorative; always pair it with the visible "HelpDesk First" name.
  */
 export function BrandMark({ className }: { className?: string }) {
   return (
     <span
       aria-hidden
       className={cn(
-        "hf-logomark relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground",
+        "hf-logomark relative inline-flex h-9 w-9 shrink-0 items-center justify-center",
         className
       )}
     >
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={2.2}
-        className="h-5 w-5"
-      >
-        <circle cx="12" cy="12" r="9" />
-        <circle cx="12" cy="12" r="4" />
-        <path d="m5.6 5.6 3.6 3.6M14.8 14.8l3.6 3.6M18.4 5.6l-3.6 3.6M9.2 14.8l-3.6 3.6" />
+      <svg viewBox="0 0 32 32" className="hf-logo h-full w-full">
+        <defs>
+          <linearGradient
+            id="hf-logo-gradient"
+            gradientUnits="userSpaceOnUse"
+            x1="0"
+            y1="0"
+            x2="32"
+            y2="32"
+          >
+            <stop offset="0" stopColor="#a855f7" />
+            <stop offset="0.5" stopColor="#6366f1" />
+            <stop offset="1" stopColor="#06b6d4" />
+          </linearGradient>
+        </defs>
+        <g className="hf-logo-bubble" fill="url(#hf-logo-gradient)">
+          <rect x="2" y="2" width="28" height="24.5" rx="8" />
+          <path d="M6 22 14 26 7.6 30.3Q5.9 31.2 5.9 29.4Z" />
+        </g>
+        <path
+          className="hf-logo-pulse"
+          d="M7.5 15.2h3.6l2.2-4.6 3.5 8.6 2.4-5.4 1.3 1.4h4"
+          pathLength={1}
+          fill="none"
+          stroke="#fff"
+          strokeWidth={2.5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <circle
+          className="hf-logo-spark"
+          cx="25.6"
+          cy="6.4"
+          r="2.6"
+          fill="#ffc24b"
+          stroke="#fff"
+          strokeWidth={1.2}
+        />
       </svg>
-      <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-card bg-highlight" />
     </span>
   );
 }

@@ -82,6 +82,24 @@ export function ChatShell({
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const sidebarRef = useRef<HTMLElement>(null);
   const previousPathname = useRef(pathname);
+  const mainRef = useRef<HTMLElement>(null);
+  const firstRender = useRef(true);
+
+  // Soft cross-fade when moving between pages in the app. Opacity only, so
+  // nothing on the page shifts or loses its fixed position mid-fade.
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    const main = mainRef.current;
+    if (!main || typeof main.animate !== "function") return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    main.animate([{ opacity: 0.35 }, { opacity: 1 }], {
+      duration: 320,
+      easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+    });
+  }, [pathname]);
 
   useEffect(() => {
     if (previousPathname.current !== pathname) {
@@ -325,6 +343,7 @@ export function ChatShell({
             <PanelLeft aria-hidden size={20} />
           </button>
           <Link href="/" className="hfc-title-btn">
+            <BrandMark className="hfc-topbar-logo h-7 w-7" />
             HelpDesk First
             {pageLabel && <span className="hfc-muted">{pageLabel}</span>}
           </Link>
@@ -337,9 +356,9 @@ export function ChatShell({
             onClick={toggleTheme}
           >
             {theme === "dark" ? (
-              <Sun aria-hidden size={20} />
+              <Sun aria-hidden size={20} className="hf-mi-theme-icon" />
             ) : (
-              <Moon aria-hidden size={20} />
+              <Moon aria-hidden size={20} className="hf-mi-theme-icon" />
             )}
           </button>
           {!email && (
@@ -348,7 +367,12 @@ export function ChatShell({
             </Link>
           )}
         </header>
-        <main id="main-content" tabIndex={-1} className="hfc-content">
+        <main
+          ref={mainRef}
+          id="main-content"
+          tabIndex={-1}
+          className="hfc-content"
+        >
           {children}
         </main>
       </div>

@@ -1,0 +1,566 @@
+/* ---------- Motion: small, tactile animations across the site ----------
+   Ideas from a list of "high-craft micro-interactions": things react the
+   moment you touch them, highlights glide instead of jumping, progress is
+   shown in the control you pressed, and results land with a little life.
+
+   Rules of the road for this file:
+   - Every keyframe name starts with hf-mi- so nothing here replaces an
+     older animation in globals.css.
+   - Movement uses the separate `translate`, `scale` and `rotate`
+     properties, so it adds to (never fights) Tailwind `transform` classes.
+   - Text never fades in, so contrast checks always see final colours.
+   - Everything that moves sits inside the no-preference media query, so
+     people who ask their device for reduced motion get a still page. */
+
+/* ---------- Logo ---------- */
+.hf-logo .hf-logo-bubble {
+  transform-box: fill-box;
+  transform-origin: 25% 95%;
+}
+.hf-logo .hf-logo-spark {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+/* The sidebar already shows the logo on wide screens; the top bar shows it
+   when the sidebar is tucked away. */
+.hfc-topbar-logo {
+  display: none;
+}
+.hfc-app[data-collapsed] .hfc-topbar-logo {
+  display: inline-flex;
+}
+@media (max-width: 899px) {
+  .hfc-topbar-logo {
+    display: inline-flex;
+  }
+}
+
+/* ---------- Network check: progress rail (not buttons) ---------- */
+.hf-nc-rail {
+  display: flex;
+  align-items: center;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.hf-nc-stop {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.hf-nc-stop:last-child {
+  flex: none;
+}
+.hf-nc-stop[data-state="todo"] .hf-nc-stop-label {
+  font-weight: 500;
+}
+.hf-nc-dot {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  opacity: 0.45;
+  transition:
+    background-color 0.3s,
+    border-color 0.3s,
+    opacity 0.3s,
+    scale 0.3s;
+}
+.hf-nc-stop[data-state="active"] .hf-nc-dot {
+  border-color: #22d3ee;
+  background: rgb(34 211 238 / 0.2);
+  opacity: 1;
+}
+.hf-nc-stop[data-state="done"] .hf-nc-dot {
+  border-color: #10b981;
+  background: #10b981;
+  color: #fff;
+  opacity: 1;
+}
+.hf-nc-link {
+  position: relative;
+  flex: 1;
+  height: 2px;
+  margin: 0 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: color-mix(in srgb, currentColor 15%, transparent);
+}
+.hf-nc-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #10b981, #22d3ee);
+  transform-origin: left center;
+  scale: 0 1;
+  transition: scale 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.hf-nc-link[data-fill="half"]::after {
+  scale: 0.5 1;
+}
+.hf-nc-link[data-fill="full"]::after {
+  scale: 1 1;
+}
+
+/* ---------- Network check: dial ---------- */
+.hf-nc-pointer {
+  transition: transform 1.2s cubic-bezier(0.34, 1.45, 0.5, 1);
+}
+.hf-nc-pointer[data-idle] {
+  opacity: 0.6;
+}
+.hf-nc-run {
+  isolation: isolate;
+}
+.hf-nc-run::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(
+    110deg,
+    transparent 30%,
+    color-mix(in srgb, #7c5cff 45%, transparent) 50%,
+    transparent 70%
+  );
+  translate: -120% 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* ---------- Logo: pop, draw, spark; replay on hover ---------- */
+  .hf-logo .hf-logo-bubble {
+    animation: hf-mi-logo-pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+  .hf-logo .hf-logo-pulse {
+    animation: hf-mi-logo-draw 0.9s 0.25s cubic-bezier(0.65, 0, 0.35, 1) both;
+  }
+  .hf-logo .hf-logo-spark {
+    animation:
+      hf-mi-logo-spark 0.5s 0.9s cubic-bezier(0.34, 1.8, 0.64, 1) both,
+      hf-mi-logo-twinkle 6s 2s ease-in-out infinite;
+  }
+  a:is(:hover, :focus-visible) .hf-logo .hf-logo-bubble {
+    animation: hf-mi-logo-wiggle 0.6s ease both;
+  }
+  a:is(:hover, :focus-visible) .hf-logo .hf-logo-pulse {
+    animation: hf-mi-logo-redraw 0.7s cubic-bezier(0.65, 0, 0.35, 1) both;
+  }
+
+  /* ---------- Home: hero and chips arrive in a quick cascade ---------- */
+  .hfc-hero-inner > * {
+    animation: hf-mi-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .hfc-hero-inner > :nth-child(2) {
+    animation-delay: 0.06s;
+  }
+  .hfc-hero-inner > :nth-child(3) {
+    animation-delay: 0.12s;
+  }
+  .hfc-hero-inner > :nth-child(4) {
+    animation-delay: 0.18s;
+  }
+  .hfc-hero-inner > :nth-child(n + 5) {
+    animation-delay: 0.24s;
+  }
+  .hfc-suggestions > li {
+    animation: hf-mi-chip-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+  .hfc-suggestions > li:nth-child(1) {
+    animation-delay: 0.3s;
+  }
+  .hfc-suggestions > li:nth-child(2) {
+    animation-delay: 0.36s;
+  }
+  .hfc-suggestions > li:nth-child(3) {
+    animation-delay: 0.42s;
+  }
+  .hfc-suggestions > li:nth-child(4) {
+    animation-delay: 0.48s;
+  }
+  .hfc-suggestions > li:nth-child(n + 5) {
+    animation-delay: 0.54s;
+  }
+
+  /* ---------- Cards rise into place as you scroll ---------- */
+  @supports (animation-timeline: view()) {
+    html[data-chat]
+      :is(
+        .hfc-card,
+        .hf-tool-tile,
+        .hf-browse-card,
+        .hfc-section li,
+        .hf-step-card
+      ) {
+      animation: hf-mi-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+
+  /* ---------- Hover lift and press squash ---------- */
+  html[data-chat]
+    :is(
+      .hfc-card,
+      .hf-tool-tile,
+      .hf-browse-card,
+      .hfc-suggestion,
+      .hfc-pill-btn,
+      .hfc-icon-btn,
+      .hfc-sb-item,
+      .hfc-send-btn,
+      [data-slot="button"],
+      .hf-nc-run
+    ) {
+    transition:
+      translate 0.3s cubic-bezier(0.3, 1.5, 0.5, 1),
+      scale 0.15s cubic-bezier(0.2, 0.8, 0.2, 1),
+      background-color 0.2s,
+      border-color 0.2s,
+      box-shadow 0.3s,
+      color 0.2s,
+      opacity 0.2s,
+      transform 0.2s;
+  }
+  @media (hover: hover) {
+    html[data-chat]
+      .hfc-content
+      :is(.hfc-card, .hf-tool-tile, .hf-browse-card):hover {
+      translate: 0 -3px;
+      border-color: color-mix(
+        in srgb,
+        var(--hfc-accent) 40%,
+        var(--hfc-border)
+      );
+      box-shadow: 0 14px 30px -18px
+        color-mix(in srgb, var(--hfc-accent) 60%, transparent);
+    }
+    html[data-chat] .hfc-suggestion:hover {
+      translate: 0 -2px;
+    }
+    html[data-chat] .hfc-send-btn:not(:disabled):hover {
+      scale: 1.08;
+    }
+    .hf-tool-tile:hover .hf-tool-tile-icon svg {
+      animation: hf-mi-wiggle 0.5s ease;
+    }
+    html[data-chat] .hfc-sb-item svg {
+      transition: translate 0.25s cubic-bezier(0.3, 1.5, 0.5, 1);
+    }
+    html[data-chat] .hfc-sb-item:hover svg {
+      translate: 2px 0;
+    }
+    .hf-nc-run:not(:disabled):hover::after {
+      animation: hf-mi-shine 0.8s ease;
+    }
+  }
+  html[data-chat]
+    :is(
+      .hfc-card,
+      .hf-tool-tile,
+      .hf-browse-card,
+      .hfc-suggestion,
+      .hfc-pill-btn,
+      .hfc-icon-btn,
+      .hfc-sb-item,
+      [data-slot="button"],
+      .hf-nc-run
+    ):active {
+    scale: 0.96;
+  }
+  html[data-chat] .hfc-send-btn:not(:disabled):active {
+    scale: 0.9;
+  }
+
+  /* Magnetic buttons spring back when the pointer leaves. */
+  .hf-magnetic {
+    transition:
+      translate 0.35s cubic-bezier(0.3, 1.6, 0.5, 1),
+      scale 0.15s cubic-bezier(0.2, 0.8, 0.2, 1),
+      opacity 0.15s,
+      background-color 0.2s,
+      transform 0.2s;
+  }
+
+  /* ---------- Sidebar ---------- */
+  .hfc-app[data-drawer-open] .hfc-sb-scroll li {
+    animation: hf-mi-slide-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .hfc-app[data-drawer-open] .hfc-sb-scroll li:nth-child(2) {
+    animation-delay: 0.03s;
+  }
+  .hfc-app[data-drawer-open] .hfc-sb-scroll li:nth-child(3) {
+    animation-delay: 0.06s;
+  }
+  .hfc-app[data-drawer-open] .hfc-sb-scroll li:nth-child(4) {
+    animation-delay: 0.09s;
+  }
+  .hfc-app[data-drawer-open] .hfc-sb-scroll li:nth-child(5) {
+    animation-delay: 0.12s;
+  }
+  .hfc-app[data-drawer-open] .hfc-sb-scroll li:nth-child(6) {
+    animation-delay: 0.15s;
+  }
+  .hfc-app[data-drawer-open] .hfc-sb-scroll li:nth-child(n + 7) {
+    animation-delay: 0.18s;
+  }
+  .hfc-dot {
+    animation: hf-mi-breathe 2.4s ease-out infinite;
+  }
+
+  /* Theme switch: the sun or moon spins in. */
+  .hf-mi-theme-icon {
+    animation: hf-mi-theme 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+
+  /* ---------- Network check ---------- */
+  .hf-nc-stop[data-state="active"] .hf-nc-dot {
+    animation: hf-mi-dot-pulse 1.2s ease-out infinite;
+  }
+  .hf-nc-stop[data-state="done"] .hf-nc-dot {
+    animation: hf-mi-dot-done 0.45s cubic-bezier(0.34, 1.8, 0.64, 1);
+  }
+  .hf-nc-link[data-fill="half"]::after {
+    animation: hf-mi-link-flow 1.2s ease-in-out infinite alternate;
+  }
+  .hf-nc-run[data-running]::after {
+    animation: hf-mi-shine 1.2s ease-in-out infinite;
+  }
+  .hf-nc-dial[data-phase="idle"] .hf-nc-track {
+    animation: hf-mi-track-breathe 3s ease-in-out infinite;
+  }
+  .hf-nc-pointer[data-idle] {
+    animation: hf-mi-idle-nudge 3s ease-in-out infinite;
+  }
+  .hf-nc-value {
+    animation: hf-mi-arc-grow 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .hf-nc-burst {
+    transform-origin: 110px 110px;
+    animation: hf-mi-burst 1s 0.6s ease-out both;
+  }
+  .hf-nc-number {
+    animation: hf-mi-number-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+}
+
+@keyframes hf-mi-logo-pop {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+  60% {
+    scale: 1.08;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+@keyframes hf-mi-logo-draw {
+  from {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes hf-mi-logo-redraw {
+  from {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes hf-mi-logo-spark {
+  from {
+    scale: 0;
+  }
+  to {
+    scale: 1;
+  }
+}
+@keyframes hf-mi-logo-twinkle {
+  0%,
+  88%,
+  100% {
+    scale: 1;
+  }
+  94% {
+    scale: 1.35;
+  }
+}
+@keyframes hf-mi-logo-wiggle {
+  0%,
+  100% {
+    rotate: 0deg;
+    scale: 1;
+  }
+  30% {
+    rotate: -8deg;
+    scale: 1.06;
+  }
+  60% {
+    rotate: 5deg;
+  }
+  80% {
+    rotate: -2deg;
+  }
+}
+@keyframes hf-mi-rise {
+  from {
+    translate: 0 14px;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+@keyframes hf-mi-chip-in {
+  from {
+    translate: 0 10px;
+    scale: 0.85;
+  }
+  to {
+    translate: 0 0;
+    scale: 1;
+  }
+}
+@keyframes hf-mi-reveal {
+  from {
+    translate: 0 28px;
+    scale: 0.96;
+  }
+  to {
+    translate: 0 0;
+    scale: 1;
+  }
+}
+@keyframes hf-mi-wiggle {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  25% {
+    rotate: -12deg;
+  }
+  60% {
+    rotate: 8deg;
+  }
+}
+@keyframes hf-mi-slide-in {
+  from {
+    translate: -14px 0;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+@keyframes hf-mi-breathe {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--hfc-ok) 60%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+}
+@keyframes hf-mi-theme {
+  from {
+    rotate: -120deg;
+    scale: 0.4;
+  }
+  to {
+    rotate: 0deg;
+    scale: 1;
+  }
+}
+@keyframes hf-mi-dot-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgb(34 211 238 / 0.55);
+  }
+  100% {
+    box-shadow: 0 0 0 8px rgb(34 211 238 / 0);
+  }
+}
+@keyframes hf-mi-dot-done {
+  from {
+    scale: 0.5;
+  }
+  to {
+    scale: 1;
+  }
+}
+@keyframes hf-mi-link-flow {
+  from {
+    scale: 0.2 1;
+  }
+  to {
+    scale: 0.85 1;
+  }
+}
+@keyframes hf-mi-shine {
+  from {
+    translate: -120% 0;
+  }
+  to {
+    translate: 120% 0;
+  }
+}
+@keyframes hf-mi-track-breathe {
+  0%,
+  100% {
+    stroke-opacity: 0.08;
+  }
+  50% {
+    stroke-opacity: 0.18;
+  }
+}
+@keyframes hf-mi-idle-nudge {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  50% {
+    rotate: 6deg;
+  }
+}
+@keyframes hf-mi-arc-grow {
+  from {
+    stroke-dasharray: 0 999;
+  }
+  to {
+    stroke-dasharray: var(--nc-arc) 999;
+  }
+}
+@keyframes hf-mi-burst {
+  from {
+    opacity: 0.9;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 1.2;
+  }
+}
+@keyframes hf-mi-number-in {
+  from {
+    scale: 0.7;
+  }
+  to {
+    scale: 1;
+  }
+}

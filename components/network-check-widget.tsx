@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   Activity,
   CheckCircle2,
@@ -22,6 +22,7 @@ import {
   type LatencySample,
 } from "@/lib/network-check";
 import { cn } from "@/lib/utils";
+import { useMagnetic } from "@/lib/use-magnetic";
 import { CopyResultsButton } from "@/components/tools/tool-shell";
 import type { ToolReport } from "@/components/tools/diagnostics";
 
@@ -48,6 +49,7 @@ type Phase = "idle" | "ping" | "download" | "done";
 
 const PING_COUNT = 6;
 const GAUGE_MAX = 200; // Mbps shown at the end of the dial
+const GAUGE_LABELS = [0, 10, 50, 200]; // printed inside the dial
 
 function interpret(result: Result): {
   tone: "good" | "warn" | "bad";
@@ -147,6 +149,7 @@ export function NetworkCheckWidget() {
   const [samples, setSamples] = useState<LatencySample[]>([]);
   const [result, setResult] = useState<Result | null>(null);
   const running = phase === "ping" || phase === "download";
+  const runButtonRef = useMagnetic<HTMLButtonElement>();
 
   const abortRef = useRef<AbortController | null>(null);
   const runIdRef = useRef(0);
@@ -299,10 +302,12 @@ export function NetworkCheckWidget() {
           </p>
         </div>
         <button
+          ref={runButtonRef}
           type="button"
           onClick={run}
           disabled={running}
-          className="group relative inline-flex min-h-12 items-center gap-2 overflow-hidden rounded-2xl bg-[linear-gradient(110deg,#7c5cff,#22d3ee,#7c5cff)] bg-[length:200%_100%] px-5 text-sm font-extrabold text-[#0d0a1c] shadow-[0_10px_30px_-10px_#7c5cff] transition-transform hover:-translate-y-0.5 disabled:cursor-wait disabled:opacity-90 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#22d3ee]/40"
+          data-running={running || undefined}
+          className="hf-magnetic hf-nc-run group relative inline-flex min-h-12 items-center gap-2 overflow-hidden rounded-2xl bg-[linear-gradient(110deg,#7c5cff,#22d3ee,#7c5cff)] bg-[length:200%_100%] px-5 text-sm font-extrabold text-[#0d0a1c] shadow-[0_10px_30px_-10px_#7c5cff] transition-transform hover:-translate-y-0.5 disabled:cursor-wait disabled:opacity-90 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#22d3ee]/40"
         >
           {running ? (
             <RefreshCw className="h-4 w-4 animate-spin" aria-hidden />
@@ -323,40 +328,28 @@ export function NetworkCheckWidget() {
         </button>
       </div>
 
-      {/* Phase stepper */}
-      <ol
-        className="relative mt-6 flex items-center gap-2"
-        aria-label="Test progress"
-      >
-        {steps.map(({ key, label, icon: Icon }, i) => {
-          const done = phaseIndex > i;
+      {/* Phase progress: a quiet rail with three stops, not buttons. */}
+      <ol className="hf-nc-rail relative mt-6" aria-label="Test progress">
+        {steps.map(({ key, label }, i) => {
+          const done = phaseIndex > i || (phase === "done" && i === 2);
           const active = phaseIndex === i && phase !== "done";
-          const finished = phase === "done" && i === 2;
           return (
-            <li key={key} className="flex flex-1 items-center gap-2">
-              <span
-                aria-current={active ? "step" : undefined}
-                className={cn(
-                  "flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-extrabold transition-colors duration-500",
-                  done || finished
-                    ? "border-[#5ee0a8]/40 bg-[#5ee0a8]/15 text-[#a7f3d0]"
-                    : active
-                      ? "border-[#9ee7ff]/60 bg-[#22d3ee]/15 text-[#cffafe]"
-                      : "border-white/10 bg-white/5 text-white/50"
-                )}
-              >
-                <Icon className="h-3.5 w-3.5" aria-hidden />
-                {label}
+            <li
+              key={key}
+              className="hf-nc-stop"
+              data-state={done ? "done" : active ? "active" : "todo"}
+              aria-current={active ? "step" : undefined}
+            >
+              <span className="hf-nc-dot" aria-hidden>
+                {done && <CheckCircle2 className="h-3.5 w-3.5" />}
               </span>
+              <span className="hf-nc-stop-label">{label}</span>
               {i < steps.length - 1 && (
-                <span className="relative h-0.5 flex-1 overflow-hidden rounded-full bg-white/10">
-                  <span
-                    className={cn(
-                      "absolute inset-y-0 left-0 rounded-full bg-[linear-gradient(90deg,#5ee0a8,#22d3ee)] transition-[width] duration-700",
-                      done ? "w-full" : active ? "w-1/2 hf-shimmer" : "w-0"
-                    )}
-                  />
-                </span>
+                <span
+                  className="hf-nc-link"
+                  aria-hidden
+                  data-fill={phaseIndex > i ? "full" : active ? "half" : "none"}
+                />
               )}
             </li>
           );
@@ -381,7 +374,8 @@ export function NetworkCheckWidget() {
           )}
           <svg
             viewBox="0 0 220 220"
-            className="absolute inset-0 h-full w-full"
+            className="hf-nc-dial absolute inset-0 h-full w-full overflow-visible"
+            data-phase={phase}
             aria-hidden
           >
             <defs>
@@ -398,13 +392,15 @@ export function NetworkCheckWidget() {
                 </feMerge>
               </filter>
             </defs>
-            {/* track */}
+            {/* track (follows the text colour, so it shows in light and dark) */}
             <circle
+              className="hf-nc-track"
               cx="110"
               cy="110"
               r={R}
               fill="none"
-              stroke="rgb(255 255 255 / 0.08)"
+              stroke="currentColor"
+              strokeOpacity="0.1"
               strokeWidth="14"
               strokeLinecap="round"
               strokeDasharray={`${ARC} ${C}`}
@@ -421,10 +417,29 @@ export function NetworkCheckWidget() {
                   y1={r(110 + Math.sin(a) * inner)}
                   x2={r(110 + Math.cos(a) * 74)}
                   y2={r(110 + Math.sin(a) * 74)}
-                  stroke="rgb(255 255 255 / 0.25)"
+                  stroke="currentColor"
+                  strokeOpacity={i % 9 === 0 ? 0.45 : 0.2}
                   strokeWidth={i % 9 === 0 ? 2 : 1}
                   strokeLinecap="round"
                 />
+              );
+            })}
+            {/* scale labels */}
+            {GAUGE_LABELS.map((mbps) => {
+              const a = ((135 + gaugeFraction(mbps) * 270) * Math.PI) / 180;
+              return (
+                <text
+                  key={mbps}
+                  x={r(110 + Math.cos(a) * 50)}
+                  y={r(110 + Math.sin(a) * 50 + 3.5)}
+                  textAnchor="middle"
+                  fontSize="10"
+                  fontWeight="600"
+                  fill="currentColor"
+                  fillOpacity="0.5"
+                >
+                  {mbps}
+                </text>
               );
             })}
             {/* value arc */}
@@ -447,52 +462,76 @@ export function NetworkCheckWidget() {
                 />
               </g>
             ) : (
+              fraction > 0 && (
+                <circle
+                  className="hf-nc-value"
+                  cx="110"
+                  cy="110"
+                  r={R}
+                  fill="none"
+                  stroke="url(#nc-arc)"
+                  strokeWidth="14"
+                  strokeLinecap="round"
+                  strokeDasharray={`${ARC * fraction} ${C}`}
+                  transform="rotate(135 110 110)"
+                  filter="url(#nc-glow)"
+                  style={{ "--nc-arc": `${ARC * fraction}` } as CSSProperties}
+                />
+              )
+            )}
+            {/* pointer: a short needle near the rim, so it never covers the
+                reading in the middle, with a glowing knob on the arc */}
+            <g
+              className={cn(
+                "hf-nc-pointer",
+                running && phase === "download" && "hf-nc-needle"
+              )}
+              data-idle={phase === "idle" || phase === "ping" || undefined}
+              style={{
+                transform: `rotate(${phase === "download" ? 0 : needleDeg}deg)`,
+                transformOrigin: "110px 110px",
+              }}
+            >
+              <path
+                d="M110 30 L110 58"
+                stroke="currentColor"
+                strokeWidth="4"
+                strokeLinecap="round"
+              />
               <circle
+                cx="110"
+                cy={110 - R}
+                r="7"
+                fill="#ffffff"
+                stroke="#7c5cff"
+                strokeWidth="3"
+                filter="url(#nc-glow)"
+              />
+            </g>
+            {phase === "done" && fraction > 0 && (
+              <circle
+                className="hf-nc-burst"
                 cx="110"
                 cy="110"
                 r={R}
                 fill="none"
                 stroke="url(#nc-arc)"
-                strokeWidth="14"
-                strokeLinecap="round"
-                strokeDasharray={`${ARC * fraction} ${C}`}
-                transform="rotate(135 110 110)"
-                filter="url(#nc-glow)"
+                strokeWidth="2"
               />
             )}
-            {/* needle */}
-            <g
-              style={{
-                transform: `rotate(${phase === "download" ? 0 : needleDeg}deg)`,
-                transformOrigin: "110px 110px",
-                transition: "transform 1.1s cubic-bezier(.2,.8,.2,1)",
-              }}
-              className={cn(running && phase === "download" && "hf-nc-needle")}
-            >
-              <path
-                d="M110 110 L106 104 L110 34 L114 104 Z"
-                fill="#ffffff"
-                opacity="0.95"
-              />
-            </g>
-            <circle
-              cx="110"
-              cy="110"
-              r="9"
-              fill="#16112a"
-              stroke="#ffffff"
-              strokeWidth="3"
-            />
           </svg>
-          <div className="relative mt-24 text-center">
-            <p className="text-4xl font-extrabold tabular-nums tracking-tight">
+          <div className="hf-nc-readout relative text-center">
+            <p
+              key={phase === "done" ? "done" : "wait"}
+              className="hf-nc-number text-5xl font-extrabold tabular-nums tracking-tight"
+            >
               {phase === "done" && result?.downloadMbps !== null && result
                 ? speed.toFixed(1)
                 : phase === "download"
                   ? "···"
                   : "—"}
             </p>
-            <p className="text-xs font-bold uppercase tracking-wider text-white/60">
+            <p className="mt-1 text-xs font-bold uppercase tracking-wider text-white/60">
               {phase === "ping"
                 ? "Pinging…"
                 : phase === "download"

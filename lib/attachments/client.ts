@@ -13,7 +13,12 @@ export async function uploadSecureAttachment(
   ticketId?: string
 ): Promise<
   | { error: string }
-  | { attachmentId: string; status: "ready" | "scanning" | "rejected" }
+  | {
+      attachmentId: string;
+      status: "ready" | "scanning" | "rejected";
+      /** Only clean files can be opened or read by the assistant. */
+      scanClean: boolean;
+    }
 > {
   const started = await beginAttachmentUpload({
     fileName: file.name,
@@ -40,5 +45,9 @@ export async function uploadSecureAttachment(
     finalized.status === "rejected"
       ? finalized.status
       : "rejected";
-  return { attachmentId: started.attachmentId, status };
+  return {
+    attachmentId: started.attachmentId,
+    status,
+    scanClean: status === "ready" && finalized.scanVerdict === "clean",
+  };
 }

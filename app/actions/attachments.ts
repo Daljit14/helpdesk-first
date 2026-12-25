@@ -259,7 +259,7 @@ async function loadOwnAttachment(
 
 export async function finalizeAttachmentUpload(
   attachmentId: string
-): Promise<{ error: string } | { status: string }> {
+): Promise<{ error: string } | { status: string; scanVerdict?: string }> {
   const user = await authorized("finalize");
   if (!user) return resultError("Secure attachments are not available.");
   if (!attachmentIdSchema.safeParse(attachmentId).success)
@@ -418,7 +418,7 @@ export async function finalizeAttachmentUpload(
   await writeAttachmentEvent(row, "ready", "system", null, {
     scanVerdict: scan.verdict,
   });
-  return { status: "ready" };
+  return { status: "ready", scanVerdict: scan.verdict };
 }
 
 export async function deleteOwnAttachment(

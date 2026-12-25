@@ -277,6 +277,7 @@ describe("attachment actions", () => {
     });
     await expect(finalizeAttachmentUpload(attachmentId)).resolves.toEqual({
       status: "ready",
+      scanVerdict: "unscanned",
     });
   });
 

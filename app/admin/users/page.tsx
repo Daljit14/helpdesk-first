@@ -167,6 +167,9 @@ export default async function UsersPage({
         icon={UsersRound}
       >
         <form
+          // A card click changes the filter without reloading the page, so
+          // remount the form to show the filter that is applied.
+          key={`${filter.q ?? ""}|${filter.method ?? ""}|${filter.status ?? ""}`}
           method="get"
           action="/admin/users"
           className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(220px,1fr)_180px_200px_auto]"

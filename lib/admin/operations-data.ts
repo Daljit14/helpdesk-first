@@ -62,6 +62,11 @@ export type AdminFilters = {
   risk?: "low" | "medium" | "high";
   handoffReason?: string;
   showExcluded?: boolean;
+  /**
+   * Ignore the created-date window. The number cards count every ticket in
+   * its current state, however old, so opening one has to list them all.
+   */
+  allTime?: boolean;
   page: number;
   pageSize: number;
 };
@@ -366,6 +371,28 @@ function mapWorkflowMetrics(value: unknown): WorkflowMetrics {
   ) as WorkflowMetrics;
 }
 
+const OPEN_STATUSES = [
+  "Open",
+  "open",
+  "New",
+  "new",
+  "In Progress",
+  "in progress",
+  "in_progress",
+  "Waiting",
+  "waiting",
+  "AI Reviewing",
+  "ai reviewing",
+  "AI Resolving",
+  "ai resolving",
+  "Needs Human",
+  "needs human",
+  "Waiting for User",
+  "waiting for user",
+  "Pending Verification",
+  "pending verification",
+];
+
 export function defaultAdminFilters(now = new Date()): AdminFilters {
   const from = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
   return { from, page: 1, pageSize: 25 };
@@ -423,10 +450,10 @@ export async function getOperationsData(
           "id, user_id, issue_id, issue_title, category, status, priority, assigned_agent, platform, created_at, updated_at, first_response_at, resolved_at, attachment_path, resolution_source, ai_attempted, escalated",
           { count: "exact" }
         )) as unknown as TicketQuery;
-  let filteredQuery = query
-    .eq("organization_id", session.organizationId)
-    .gte("created_at", filters.from)
-    .order("created_at", { ascending: false });
+  let filteredQuery = query.eq("organization_id", session.organizationId);
+  if (!filters.allTime)
+    filteredQuery = filteredQuery.gte("created_at", filters.from);
+  filteredQuery = filteredQuery.order("created_at", { ascending: false });
   if (excluded.size > 0)
     filteredQuery = filteredQuery.not(
       "id",
@@ -434,23 +461,12 @@ export async function getOperationsData(
       `(${[...excluded].join(",")})`
     );
   let activeQuery = filteredQuery;
-  if (filters.to) activeQuery = activeQuery.lte("created_at", filters.to);
+  if (filters.to && !filters.allTime)
+    activeQuery = activeQuery.lte("created_at", filters.to);
 
   if (filters.status === "open") {
-    activeQuery = activeQuery.in("status", [
-      "Open",
-      "open",
-      "New",
-      "new",
-      "In Progress",
-      "in progress",
-      "in_progress",
-      "in-progress",
-      "Waiting",
-      "waiting",
-      "Reopened",
-      "reopened",
-    ]);
+    // Same statuses the Open tickets card counts (admin_operations_metrics).
+    activeQuery = activeQuery.in("status", OPEN_STATUSES);
   } else if (filters.status === "completed") {
     activeQuery = activeQuery.in("status", [
       "Resolved",
@@ -497,7 +513,11 @@ export async function getOperationsData(
   if (filters.queue === "assigned_to_me")
     activeQuery = activeQuery.eq("assigned_agent_id", session.userId);
   if (filters.queue === "unassigned")
-    activeQuery = activeQuery.is("assigned_agent_id", null);
+    // Matches the Unassigned card: tickets handed to people that nobody has
+    // picked up yet.
+    activeQuery = activeQuery
+      .is("assigned_agent_id", null)
+      .eq("status", "Needs Human");
   if (filters.queue === "needs_human")
     activeQuery = activeQuery.eq("status", "Needs Human");
   if (filters.queue === "ai_working")

@@ -54,7 +54,8 @@ export async function OperationsView({
   const [snapshot, organizationPolicy] = await Promise.all([
     getOperationsData(session, {
       ...defaultAdminFilters(),
-      ...(queue ? { queue } : {}),
+      // A queue counts open tickets of any age, so list all of them.
+      ...(queue ? { queue, allTime: true } : {}),
       showExcluded: session.role === "org_admin" && params.showExcluded === "1",
     }),
     getOrganizationPolicy(session.organizationId),

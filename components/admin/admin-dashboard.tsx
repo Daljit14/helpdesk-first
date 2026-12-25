@@ -697,8 +697,16 @@ export function AdminDashboard({
   );
 
   const updateFilter = (key: keyof AdminFilters, value: string | number) =>
-    applyFilters({ ...filters, [key]: value, page: 1 });
+    applyFilters({
+      ...filters,
+      [key]: value,
+      // Picking a date brings the date window back.
+      ...(key === "from" || key === "to" ? { allTime: undefined } : {}),
+      page: 1,
+    });
 
+  // The number cards and queue chips count tickets in their current state,
+  // however old, so the list they open covers every date.
   const quickFilter = (patch: Partial<AdminFilters>) => {
     applyFilters({
       ...filters,
@@ -707,6 +715,7 @@ export function AdminDashboard({
       priority: undefined,
       sla: undefined,
       resolutionSource: undefined,
+      allTime: Object.keys(patch).length > 0 ? true : undefined,
       ...patch,
       page: 1,
     });
@@ -764,11 +773,20 @@ export function AdminDashboard({
   ).length;
   const activeFilterCount = Object.entries(filters).filter(
     ([key, value]) =>
-      !["page", "pageSize", "from", "to", "showExcluded"].includes(key) &&
+      !["page", "pageSize", "from", "to", "showExcluded", "allTime"].includes(
+        key
+      ) &&
       value !== undefined &&
       value !== ""
   ).length;
   const activeFilterTags = [
+    filters.allTime
+      ? {
+          label: "Dates: all",
+          clear: () =>
+            applyFilters({ ...filters, allTime: undefined, page: 1 }),
+        }
+      : null,
     filters.queue
       ? {
           label: `Queue: ${queueFilterLabels[filters.queue]}`,
@@ -927,7 +945,7 @@ export function AdminDashboard({
           value: metrics.urgentOpenTickets,
           tone: "danger",
           icon: Timer,
-          filter: { priority: "Urgent" },
+          filter: { priority: "Urgent", status: "open" },
         },
         {
           label: "Reopened",
@@ -943,7 +961,7 @@ export function AdminDashboard({
           value: metrics.urgentOpenTickets,
           tone: "danger",
           icon: Timer,
-          filter: { priority: "Urgent" },
+          filter: { priority: "Urgent", status: "open" },
         },
         {
           label: "SLA breached",
@@ -1576,6 +1594,7 @@ export function AdminDashboard({
                     applyFilters({
                       from: filters.from,
                       to: filters.to,
+                      allTime: filters.allTime,
                       page: 1,
                       pageSize: filters.pageSize,
                       showExcluded: filters.showExcluded,
@@ -1878,7 +1897,7 @@ export function AdminDashboard({
                 <Input
                   aria-label="Created from"
                   type="date"
-                  value={filters.from.slice(0, 10)}
+                  value={filters.allTime ? "" : filters.from.slice(0, 10)}
                   onChange={(event) =>
                     updateFilter(
                       "from",

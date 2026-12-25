@@ -603,9 +603,9 @@ export function NetworkCheckWidget() {
                 return (
                   <div
                     key={i}
-                    className="flex flex-1 flex-col items-center gap-1.5"
+                    className="flex h-full flex-1 flex-col items-center gap-1.5"
                   >
-                    <div className="flex h-full w-full items-end">
+                    <div className="flex min-h-0 w-full flex-1 items-end">
                       <div
                         className={cn(
                           "hf-nc-bar w-full rounded-lg transition-[height] duration-500 ease-out",

@@ -6,6 +6,7 @@
  * component) is rendered inside for animated numbers.
  */
 import type { LucideIcon } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { CountUp } from "@/components/admin/ops/visuals";
 
@@ -142,7 +143,11 @@ export function StatGrid({
   return <div className={`grid grid-cols-2 gap-3 ${cols}`}>{children}</div>;
 }
 
-/** Animated number tile. `progress` (0–1) draws a small meter. */
+/**
+ * Animated number tile. `progress` (0–1) draws a small meter. With `href`
+ * the whole tile is a link (for example to a filtered list); `active` marks
+ * the tile whose filter is showing.
+ */
 export function StatTile({
   label,
   value,
@@ -152,6 +157,8 @@ export function StatTile({
   progress,
   decimals,
   suffix,
+  href,
+  active = false,
 }: {
   label: string;
   value: number | string;
@@ -162,9 +169,11 @@ export function StatTile({
   progress?: number;
   decimals?: number;
   suffix?: string;
+  href?: string;
+  active?: boolean;
 }) {
-  return (
-    <div className="flex flex-col gap-1.5 rounded-2xl border border-border bg-card p-4">
+  const body = (
+    <>
       <span className="flex items-center justify-between gap-2">
         <span className="text-[13px] font-medium text-muted-foreground">
           {label}
@@ -193,7 +202,21 @@ export function StatTile({
         </span>
       )}
       {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
-    </div>
+    </>
+  );
+  const base = "flex flex-col gap-1.5 rounded-2xl border bg-card p-4";
+  if (!href) return <div className={`${base} border-border`}>{body}</div>;
+  return (
+    <Link
+      href={href}
+      scroll={false}
+      aria-current={active ? "true" : undefined}
+      className={`${base} transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+        active ? "border-foreground" : "border-border"
+      }`}
+    >
+      {body}
+    </Link>
   );
 }
 

@@ -96,6 +96,7 @@ export default async function PilotPage() {
       <StatGrid columns={5}>
         <StatTile
           label="Executions today"
+          href="#device-jobs"
           value={`${overview.executionsToday} / ${overview.limits.orgDaily}`}
           icon={Play}
           tone="primary"
@@ -104,6 +105,7 @@ export default async function PilotPage() {
         />
         <StatTile
           label="Verification pass"
+          href="#pilot-readiness"
           value={`${Math.round(overview.verificationPassRate * 100)}%`}
           icon={CheckCircle2}
           tone="good"
@@ -112,6 +114,7 @@ export default async function PilotPage() {
         />
         <StatTile
           label="Reopen rate"
+          href="#pilot-readiness"
           value={`${Math.round(overview.reopenRate * 100)}%`}
           icon={RefreshCw}
           tone="warn"
@@ -120,6 +123,7 @@ export default async function PilotPage() {
         />
         <StatTile
           label="Pending reviews"
+          href="#reviews"
           value={overview.reviewCounts.pending}
           icon={ListChecks}
           tone="info"
@@ -127,6 +131,7 @@ export default async function PilotPage() {
         />
         <StatTile
           label="Unsafe reviews"
+          href="#reviews"
           value={overview.reviewCounts.unsafe}
           icon={AlertTriangle}
           tone="danger"
@@ -169,6 +174,7 @@ export default async function PilotPage() {
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <Panel
+          id="pilot-readiness"
           title="Pilot readiness"
           description={`${readyItems} of ${readiness.items.length} checks passing`}
           icon={ShieldCheck}
@@ -225,7 +231,12 @@ export default async function PilotPage() {
         </Panel>
 
         <div className="grid gap-5">
-          <Panel title="Device jobs" icon={Layers} delay={0.15}>
+          <Panel
+            id="device-jobs"
+            title="Device jobs"
+            icon={Layers}
+            delay={0.15}
+          >
             <div className="grid grid-cols-2 gap-2 text-sm">
               {(
                 [
@@ -269,6 +280,7 @@ export default async function PilotPage() {
       </Panel>
 
       <Panel
+        id="reviews"
         title="Reviews"
         description={`${overview.reviews.length} pilot resolutions`}
         icon={FileText}

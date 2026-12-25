@@ -155,6 +155,11 @@ describe("user rows and filtering", () => {
     expect(filterUsers(rows, { status: "today" }).map(({ id }) => id)).toEqual([
       "1",
       "3",
+    ]);    // "This week" includes people who signed in today.
+    expect(filterUsers(rows, { status: "week" }).map(({ id }) => id)).toEqual([
+      "1",
+      "2",
+      "3",
     ]);
   });
 

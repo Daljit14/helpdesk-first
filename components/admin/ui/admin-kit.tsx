@@ -209,7 +209,6 @@ export function StatTile({
   return (
     <Link
       href={href}
-      scroll={false}
       aria-current={active ? "true" : undefined}
       className={`${base} transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
         active ? "border-foreground" : "border-border"

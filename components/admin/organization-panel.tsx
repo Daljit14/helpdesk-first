@@ -136,6 +136,7 @@ export function OrganizationPanel({
       {showPeople && (
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <Panel
+            id="members"
             title="Members"
             description={`${members.length} ${members.length === 1 ? "person" : "people"} in ${organizationName}`}
             icon={UsersRound}
@@ -220,6 +221,7 @@ export function OrganizationPanel({
           </Panel>
 
           <Panel
+            id="invites"
             title="Invitations"
             description="An email with the invite link is sent automatically. You can also copy the link."
             icon={UserPlus}

@@ -58,12 +58,14 @@ export default async function OrganizationsPage() {
       <StatGrid columns={3}>
         <StatTile
           label="Organizations"
+          href="#all-organizations"
           value={rows.length}
           icon={Globe2}
           index={0}
         />
         <StatTile
           label="Created in last 30 days"
+          href="#all-organizations"
           value={last30}
           icon={Activity}
           tone="info"
@@ -72,6 +74,7 @@ export default async function OrganizationsPage() {
         />
         <StatTile
           label="Newest"
+          href="#all-organizations"
           value={newest}
           icon={Clock}
           tone="good"

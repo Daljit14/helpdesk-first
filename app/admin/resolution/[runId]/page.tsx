@@ -163,6 +163,7 @@ export default async function ResolutionRunPage({
       <StatGrid>
         <StatTile
           label="Attempts"
+          href="#timeline"
           value={`${detail.attempts}/${detail.maxAttempts}`}
           icon={RotateCcw}
           tone="primary"
@@ -173,6 +174,7 @@ export default async function ResolutionRunPage({
         />
         <StatTile
           label="Cost"
+          href="#timeline"
           value={`${detail.costCents}¢`}
           icon={Gauge}
           tone="neutral"
@@ -188,6 +190,7 @@ export default async function ResolutionRunPage({
         />
         <StatTile
           label="Elapsed"
+          href="#timeline"
           value={`${elapsedSeconds}s`}
           icon={Clock}
           tone="info"
@@ -195,6 +198,7 @@ export default async function ResolutionRunPage({
         />
         <StatTile
           label="Actions attempted"
+          href="#actions"
           value={detail.executions.length}
           icon={Play}
           tone={terminal && detail.status !== "resolved" ? "warn" : "good"}
@@ -241,7 +245,7 @@ export default async function ResolutionRunPage({
         </Panel>
       </div>
 
-      <Panel title="Actions attempted" icon={Play} delay={0.15}>
+      <Panel id="actions" title="Actions attempted" icon={Play} delay={0.15}>
         {detail.executions.length === 0 ? (
           <p className="text-sm text-muted-foreground">No actions attempted.</p>
         ) : (
@@ -398,6 +402,7 @@ export default async function ResolutionRunPage({
       </div>
 
       <Panel
+        id="timeline"
         title="Complete event timeline"
         description={`${detail.events.length} ${detail.events.length === 1 ? "event" : "events"}, oldest first as recorded`}
         icon={FileText}

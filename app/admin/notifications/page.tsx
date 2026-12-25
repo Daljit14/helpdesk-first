@@ -34,8 +34,8 @@ export default async function NotificationsPage({
   const current = status ?? "all";
   const filterLink = (value: string) =>
     value === "all"
-      ? "/admin/notifications"
-      : `/admin/notifications?status=${value}`;
+      ? "/admin/notifications#outbox"
+      : `/admin/notifications?status=${value}#outbox`;
   return (
     <AdminPage>
       <AdminHero
@@ -101,6 +101,7 @@ export default async function NotificationsPage({
       </StatGrid>
 
       <Panel
+        id="outbox"
         title="Outbox"
         description="Filter by status and replay dead notifications."
         icon={Bell}

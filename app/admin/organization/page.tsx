@@ -53,12 +53,14 @@ export default async function OrganizationPage() {
       <StatGrid>
         <StatTile
           label="Members"
+          href="#members"
           value={data.members.length}
           icon={UsersRound}
           index={0}
         />
         <StatTile
           label="Organization admins"
+          href="#members"
           value={count("org_admin")}
           icon={ShieldCheck}
           tone="primary"
@@ -66,6 +68,7 @@ export default async function OrganizationPage() {
         />
         <StatTile
           label="Support agents"
+          href="#members"
           value={count("support_agent")}
           icon={UserCog}
           tone="info"
@@ -73,6 +76,7 @@ export default async function OrganizationPage() {
         />
         <StatTile
           label="Pending invites"
+          href="#invites"
           value={data.invitations.length}
           icon={Mail}
           tone="warn"

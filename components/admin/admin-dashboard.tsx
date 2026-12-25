@@ -706,6 +706,7 @@ export function AdminDashboard({
       status: undefined,
       priority: undefined,
       sla: undefined,
+      resolutionSource: undefined,
       ...patch,
       page: 1,
     });
@@ -909,6 +910,7 @@ export function AdminDashboard({
         },
         {
           label: "Needs human",
+          filter: { queue: "needs_human" } as Partial<AdminFilters>,
           value: workflow.needsHuman,
           tone: "warn",
           icon: UserRound,
@@ -979,6 +981,9 @@ export function AdminDashboard({
     sub: string;
     series?: number[];
     icon: LucideIcon;
+    /** What clicking the card opens. */
+    onSelect: () => void;
+    action: string;
   }[] = [
     {
       label: "Open tickets",
@@ -986,6 +991,8 @@ export function AdminDashboard({
       sub: `of ${metrics.totalTickets} total`,
       series: createdSeries,
       icon: Inbox,
+      onSelect: () => quickFilter({ status: "open" }),
+      action: "Show open tickets",
     },
     {
       label: "Completed today",
@@ -993,6 +1000,8 @@ export function AdminDashboard({
       sub: `${metrics.totalCompleted} completed overall`,
       series: solvedSeries,
       icon: CheckCircle2,
+      onSelect: () => quickFilter({ status: "completed" }),
+      action: "Show completed tickets",
     },
     {
       label: "Avg first response",
@@ -1001,6 +1010,8 @@ export function AdminDashboard({
       suffix: " min",
       sub: "Time to first reply",
       icon: MessageSquareReply,
+      onSelect: () => setTab("analytics"),
+      action: "Open analytics",
     },
     {
       label: "Avg resolution",
@@ -1009,6 +1020,8 @@ export function AdminDashboard({
       suffix: " h",
       sub: formatDuration(metrics.avgResolutionMinutes) + " open → resolved",
       icon: Timer,
+      onSelect: () => setTab("analytics"),
+      action: "Open analytics",
     },
   ];
 
@@ -1016,6 +1029,7 @@ export function AdminDashboard({
     ? [
         {
           label: "AI resolving",
+          filter: { queue: "ai_working" } as Partial<AdminFilters>,
           value: workflow.aiResolving,
           color: "var(--adm-agent)",
         },
@@ -1026,21 +1040,25 @@ export function AdminDashboard({
         },
         {
           label: "In progress",
+          filter: { status: "In Progress" } as Partial<AdminFilters>,
           value: workflow.inProgress,
           color: "var(--primary)",
         },
         {
           label: "Waiting for user",
+          filter: { queue: "waiting" } as Partial<AdminFilters>,
           value: workflow.waitingForUser,
           color: "var(--muted-foreground)",
         },
         {
           label: "Pending verification",
+          filter: { status: "Pending Verification" } as Partial<AdminFilters>,
           value: workflow.pendingVerification,
           color: "var(--adm-accent-2)",
         },
         {
           label: "Completed today",
+          filter: { status: "completed" } as Partial<AdminFilters>,
           value: metrics.completedToday,
           color: "var(--status-success)",
         },
@@ -1198,9 +1216,12 @@ export function AdminDashboard({
           className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
         >
           {kpis.map((kpi, index) => (
-            <div
+            <button
+              type="button"
               key={kpi.label}
-              className="glass hf-adm-card hf-rise flex flex-col gap-2 p-5"
+              onClick={kpi.onSelect}
+              title={kpi.action}
+              className="glass hf-adm-card hf-rise flex flex-col gap-2 p-5 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               style={{ animationDelay: `${0.1 + index * 0.05}s` }}
             >
               <span className="flex items-center justify-between gap-2">
@@ -1224,7 +1245,7 @@ export function AdminDashboard({
               <span className="text-xs font-semibold text-muted-foreground">
                 {kpi.sub}
               </span>
-            </div>
+            </button>
           ))}
         </section>
 
@@ -1241,8 +1262,10 @@ export function AdminDashboard({
             <ol className="mt-4 grid gap-3 sm:grid-cols-3 xl:flex xl:items-stretch xl:gap-0">
               {flow.map((stage, index) => (
                 <li key={stage.label} className="flex items-center xl:flex-1">
-                  <div
-                    className="hf-rise flex flex-1 flex-col gap-1.5 rounded-2xl bg-muted p-3.5"
+                  <button
+                    type="button"
+                    onClick={() => quickFilter(stage.filter)}
+                    className="hf-rise flex flex-1 flex-col gap-1.5 rounded-2xl bg-muted p-3.5 text-left transition-colors hover:bg-[var(--hfc-surface-2,var(--muted))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     style={{ animationDelay: `${0.3 + index * 0.07}s` }}
                   >
                     <span className="flex items-center gap-2">
@@ -1271,7 +1294,7 @@ export function AdminDashboard({
                         }}
                       />
                     </span>
-                  </div>
+                  </button>
                   {index < flow.length - 1 && (
                     <span
                       aria-hidden
@@ -1281,17 +1304,27 @@ export function AdminDashboard({
                 </li>
               ))}
             </ol>
-            <dl className="mt-4 grid gap-3 sm:grid-cols-3">
+            <ul className="mt-4 grid gap-3 sm:grid-cols-3">
               {[
                 {
                   label: "Resolved by AI",
                   value: String(workflow.resolvedByAi),
                   icon: Sparkles,
+                  onSelect: () =>
+                    quickFilter({
+                      status: "completed",
+                      resolutionSource: "ai",
+                    }),
                 },
                 {
                   label: "Resolved by employees",
                   value: String(workflow.resolvedByEmployees),
                   icon: UsersRound,
+                  onSelect: () =>
+                    quickFilter({
+                      status: "completed",
+                      resolutionSource: "agent",
+                    }),
                 },
                 {
                   label: "Avg satisfaction",
@@ -1300,26 +1333,30 @@ export function AdminDashboard({
                       ? "—"
                       : `${workflow.avgSatisfaction.toFixed(1)} / 5`,
                   icon: Star,
+                  onSelect: () => setTab("analytics"),
                 },
               ].map((stat) => (
-                <div
-                  key={stat.label}
-                  className="flex items-center gap-3 rounded-2xl border border-border p-3.5"
-                >
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-secondary text-secondary-foreground">
-                    <stat.icon className="h-4 w-4" aria-hidden />
-                  </span>
-                  <span>
-                    <dt className="text-xs font-bold text-muted-foreground">
-                      {stat.label}
-                    </dt>
-                    <dd className="text-xl font-extrabold tabular-nums">
-                      {stat.value}
-                    </dd>
-                  </span>
-                </div>
+                <li key={stat.label}>
+                  <button
+                    type="button"
+                    onClick={stat.onSelect}
+                    className="flex w-full items-center gap-3 rounded-2xl border border-border p-3.5 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-secondary text-secondary-foreground">
+                      <stat.icon className="h-4 w-4" aria-hidden />
+                    </span>
+                    <span>
+                      <span className="block text-xs font-bold text-muted-foreground">
+                        {stat.label}
+                      </span>
+                      <span className="block text-xl font-extrabold tabular-nums">
+                        {stat.value}
+                      </span>
+                    </span>
+                  </button>
+                </li>
               ))}
-            </dl>
+            </ul>
           </Card>
         )}
 

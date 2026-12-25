@@ -171,12 +171,14 @@ export default async function KnowledgePage({
       <StatGrid>
         <StatTile
           label="Guides"
+          href="/admin/knowledge#guides"
           value={guides.length}
           icon={BookOpen}
           index={0}
         />
         <StatTile
           label="Approved"
+          href="/admin/knowledge?status=approved#guides"
           value={approved}
           icon={CheckCircle2}
           tone="good"
@@ -186,6 +188,7 @@ export default async function KnowledgePage({
         />
         <StatTile
           label="Drafts pending"
+          href={isKnowledgeLearningEnabled() ? "#drafts" : undefined}
           value={draftsPending}
           icon={Lightbulb}
           tone="warn"
@@ -194,6 +197,7 @@ export default async function KnowledgePage({
         />
         <StatTile
           label="Open health findings"
+          href={isKnowledgeHealthEnabled() ? "#health" : undefined}
           value={openFindings}
           icon={AlertTriangle}
           tone={criticalFindings > 0 ? "danger" : "info"}
@@ -238,18 +242,22 @@ export default async function KnowledgePage({
         </Panel>
       </div>
 
-      <KnowledgeTable
-        guides={guides}
-        canWrite={session.role === "org_admin"}
-        revisions={revisions}
-      />
-      {isKnowledgeLearningEnabled() && (
-        <KnowledgeDrafts
-          drafts={drafts}
+      <div id="guides" className="scroll-mt-20">
+        <KnowledgeTable
+          guides={guides}
           canWrite={session.role === "org_admin"}
-          clusters={clusters}
-          captureEnabled={captureEnabled}
+          revisions={revisions}
         />
+      </div>
+      {isKnowledgeLearningEnabled() && (
+        <div id="drafts" className="scroll-mt-20">
+          <KnowledgeDrafts
+            drafts={drafts}
+            canWrite={session.role === "org_admin"}
+            clusters={clusters}
+            captureEnabled={captureEnabled}
+          />
+        </div>
       )}
       {isKnowledgeFreshnessEnabled() && (
         <KnowledgeFreshness
@@ -258,10 +266,12 @@ export default async function KnowledgePage({
         />
       )}
       {isKnowledgeHealthEnabled() && (
-        <KnowledgeHealth
-          findings={healthFindings}
-          canWrite={session.role === "org_admin"}
-        />
+        <div id="health" className="scroll-mt-20">
+          <KnowledgeHealth
+            findings={healthFindings}
+            canWrite={session.role === "org_admin"}
+          />
+        </div>
       )}
     </AdminPage>
   );

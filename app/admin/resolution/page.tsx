@@ -77,6 +77,8 @@ export default async function ResolutionCenterPage({
     if (!status) return true;
     if (status === "active") return ACTIVE_STATUSES.includes(run.status);
     if (status === "awaiting") return AWAITING_STATUSES.includes(run.status);
+    if (status === "problem")
+      return run.status === "escalated" || run.status === "failed";
     return run.status === status;
   });
   const allRuns = overview.runs;
@@ -125,6 +127,7 @@ export default async function ResolutionCenterPage({
       <StatGrid>
         <StatTile
           label="Active"
+          href="/admin/resolution?status=active#runs"
           value={activeCount}
           icon={Activity}
           tone="info"
@@ -133,6 +136,7 @@ export default async function ResolutionCenterPage({
         />
         <StatTile
           label="Awaiting people"
+          href="/admin/resolution?status=awaiting#runs"
           value={awaitingCount}
           icon={Clock}
           tone="warn"
@@ -141,6 +145,7 @@ export default async function ResolutionCenterPage({
         />
         <StatTile
           label="Resolved"
+          href="/admin/resolution?status=resolved#runs"
           value={resolvedCount}
           icon={CheckCircle2}
           tone="good"
@@ -149,6 +154,7 @@ export default async function ResolutionCenterPage({
         />
         <StatTile
           label="Escalated or failed"
+          href="/admin/resolution?status=problem#runs"
           value={escalatedCount}
           icon={AlertTriangle}
           tone="danger"
@@ -169,11 +175,13 @@ export default async function ResolutionCenterPage({
           total={autonomyMetrics.outcomeFeedback}
         />
       )}
-      <ResolutionCenterTable
-        runs={runs}
-        metrics={overview.metrics}
-        showExcluded={showExcluded}
-      />
+      <div id="runs" className="scroll-mt-20">
+        <ResolutionCenterTable
+          runs={runs}
+          metrics={overview.metrics}
+          showExcluded={showExcluded}
+        />
+      </div>
     </AdminPage>
   );
 }

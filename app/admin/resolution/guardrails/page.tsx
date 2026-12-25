@@ -81,6 +81,7 @@ export default async function GuardrailsPage() {
       <StatGrid>
         <StatTile
           label="Allowed"
+          href="#guardrail-events"
           value={overview.allowed}
           icon={CheckCircle2}
           tone="good"
@@ -89,6 +90,7 @@ export default async function GuardrailsPage() {
         />
         <StatTile
           label="Blocked"
+          href="#guardrail-events"
           value={overview.blocked}
           icon={XCircle}
           tone="danger"
@@ -97,6 +99,7 @@ export default async function GuardrailsPage() {
         />
         <StatTile
           label="Injection detections"
+          href="#guardrail-events"
           value={overview.injectionDetections}
           icon={AlertTriangle}
           tone="warn"
@@ -104,6 +107,7 @@ export default async function GuardrailsPage() {
         />
         <StatTile
           label="Waiting on people"
+          href="/admin/resolution?status=awaiting#runs"
           value={pendingPeople}
           icon={Clock}
           tone="info"
@@ -192,6 +196,7 @@ export default async function GuardrailsPage() {
           />
         </Panel>
         <Panel
+          id="guardrail-events"
           title="Guardrail events"
           description="Most recent activity"
           icon={FileText}

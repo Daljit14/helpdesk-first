@@ -361,6 +361,7 @@ export async function finalizeAttachmentUpload(
   await writeAttachmentEvent(row, "scan_completed", "system", null, {
     engine: scan.engine,
     verdict: scan.verdict,
+    originalSha256,
   });
   if (scan.verdict === "infected" || scan.verdict === "suspicious") {
     await rejectAttachment(

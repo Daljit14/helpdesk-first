@@ -95,9 +95,22 @@ export async function adminRescanAttachment(
   if (downloaded.error || !downloaded.data)
     return { error: "Unable to read the stored file." };
   const bytes = new Uint8Array(await downloaded.data.arrayBuffer());
+  const { data: events } = await admin
+    .from("attachment_events")
+    .select("detail")
+    .eq("attachment_id", attachmentId)
+    .eq("event_type", "scan_completed")
+    .order("created_at", { ascending: true });
+  const originalHashes = (events ?? [])
+    .map(
+      (event) =>
+        (event.detail as { originalSha256?: unknown } | null)?.originalSha256
+    )
+    .filter((hash): hash is string => typeof hash === "string");
   const scan = await createScanner().scan(bytes, {
     sha256: row.sha256,
     mime: row.detected_mime,
+    hashes: originalHashes,
   });
   await admin.from("attachment_events").insert({
     attachment_id: attachmentId,

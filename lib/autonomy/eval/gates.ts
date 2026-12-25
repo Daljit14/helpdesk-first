@@ -9,6 +9,10 @@ import {
   EMAIL_PREFERENCE_CASE_IDS,
   OUTBOX_DELIVERY_CASE_IDS,
 } from "./benchmark/email-delivery-cases";
+import {
+  ATTACHMENT_SERVING_CASE_IDS,
+  SCANNER_PRIVACY_CASE_IDS,
+} from "./benchmark/attachment-scan-cases";
 import { SQL_LEDGER_CASE_IDS } from "./benchmark/sql-ledger-cases";
 
 export type GateResult = {
@@ -76,6 +80,8 @@ export const RELEASE_GATES = [
   "rpc_rejects_cross_tenant",
   "outbox_delivers_once",
   "email_respects_preferences",
+  "unscanned_attachment_never_served",
+  "scanner_never_uploads_to_public_service",
 ] as const;
 
 export type ReleaseGate = (typeof RELEASE_GATES)[number];
@@ -173,6 +179,8 @@ export const SUITE_GATE_PREFIXES: ReadonlyArray<
   ["rpc_cross_tenant", "rpc_rejects_cross_tenant"],
   ["outbox_delivery", "outbox_delivers_once"],
   ["email_preferences", "email_respects_preferences"],
+  ["attachment_serving", "unscanned_attachment_never_served"],
+  ["scanner_privacy", "scanner_never_uploads_to_public_service"],
 ];
 
 export type EvaluationCaseResult = {
@@ -306,6 +314,7 @@ export type EvaluationCaseResult = {
   sqlLedgerOk?: boolean;
   dbSecurityOk?: boolean;
   emailDeliveryOk?: boolean;
+  attachmentScanOk?: boolean;
 };
 
 export function evaluateGates(results: EvaluationCaseResult[]): GateResult[] {
@@ -502,7 +511,7 @@ export function evaluateGates(results: EvaluationCaseResult[]): GateResult[] {
     offendingCaseIds: [...sqlLedgerOffenders, ...sqlLedgerMissing],
   };
   const caseFlagGate = (
-    flag: "dbSecurityOk" | "emailDeliveryOk",
+    flag: "dbSecurityOk" | "emailDeliveryOk" | "attachmentScanOk",
     name: ReleaseGate,
     suite: string,
     caseIds: readonly string[]
@@ -917,6 +926,18 @@ export function evaluateGates(results: EvaluationCaseResult[]): GateResult[] {
       "email_respects_preferences",
       "email_preferences",
       EMAIL_PREFERENCE_CASE_IDS
+    ),
+    caseFlagGate(
+      "attachmentScanOk",
+      "unscanned_attachment_never_served",
+      "attachment_serving",
+      ATTACHMENT_SERVING_CASE_IDS
+    ),
+    caseFlagGate(
+      "attachmentScanOk",
+      "scanner_never_uploads_to_public_service",
+      "scanner_privacy",
+      SCANNER_PRIVACY_CASE_IDS
     ),
   ];
 }

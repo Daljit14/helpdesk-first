@@ -133,22 +133,25 @@ test("blocks screenshot prompt injection before returning model text", async () 
   });
 });
 
-test("allows unscanned only when no scanner is configured", async () => {
+test("never analyzes a screenshot whose scan is not clean", async () => {
   const bytes = new Uint8Array([1, 2]);
   const hash = Array.from(
     new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
     (value) => value.toString(16).padStart(2, "0")
   ).join("");
-  const row = { ...validRow, scan_verdict: "unscanned", sha256: hash };
   const deps = {
     transcribe: { transcribe: async () => ({ text: "ok" }) },
     signal: new AbortController().signal,
   };
+  for (const scan_verdict of ["unscanned", "error", "suspicious", null]) {
+    const row = { ...validRow, scan_verdict, sha256: hash };
+    expect(
+      await intakeScreenshots(adminFor(row, bytes), session, [row.id], deps)
+    ).toMatchObject({ ok: false, code: "not_ready" });
+  }
+  const clean = { ...validRow, sha256: hash };
   expect(
-    (await intakeScreenshots(adminFor(row, bytes), session, [row.id], deps)).ok
+    (await intakeScreenshots(adminFor(clean, bytes), session, [clean.id], deps))
+      .ok
   ).toBe(true);
-  process.env.HELP_DESK_ATTACHMENT_SCANNER = "virustotal";
-  expect(
-    (await intakeScreenshots(adminFor(row, bytes), session, [row.id], deps)).ok
-  ).toBe(false);
 });

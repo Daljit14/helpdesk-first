@@ -9,6 +9,7 @@ import {
   adminSetLegalHold,
 } from "@/app/actions/admin-attachments";
 import type { AttachmentListItem } from "@/components/attachment-list";
+import { attachmentScanState } from "@/lib/attachments/scan-state";
 
 export function AdminAttachmentControls({
   attachment,
@@ -18,6 +19,10 @@ export function AdminAttachmentControls({
   const [pending, startTransition] = useTransition();
   const [notice, setNotice] = useState<string | null>(null);
   const [reason, setReason] = useState("");
+  const state = attachmentScanState(attachment);
+  const needsReview =
+    ["ready", "scanning"].includes(attachment.status) &&
+    ["pending_scan", "scan_failed", "unscanned"].includes(state);
 
   function run(
     operation: () => Promise<{ error: string } | { success: true }>
@@ -30,8 +35,7 @@ export function AdminAttachmentControls({
 
   return (
     <span className="flex flex-wrap items-center gap-1">
-      {(attachment.status === "scanning" ||
-        attachment.scan_verdict === "unscanned") && (
+      {needsReview && (
         <button
           type="button"
           disabled={pending}
@@ -41,20 +45,15 @@ export function AdminAttachmentControls({
           Re-scan
         </button>
       )}
-      {(attachment.status === "scanning" ||
-        attachment.scan_verdict === "unscanned") && (
+      {needsReview && (
         <button
           type="button"
           disabled={pending}
           onClick={() =>
-            run(() =>
-              adminMarkAttachmentSafe(
-                attachment.id,
-                reason || "Reviewed by support."
-              )
-            )
+            run(() => adminMarkAttachmentSafe(attachment.id, reason))
           }
           className="glass-pill px-2 py-1"
+          title="Audited override: lets staff and the requester open this file"
         >
           Mark safe
         </button>
@@ -110,7 +109,11 @@ export function AdminAttachmentControls({
         aria-label={`Reason for ${attachment.original_name}`}
         className="w-28 rounded-full border border-border/60 bg-background/50 px-2 py-1"
       />
-      {notice && <span className="sr-only">{notice}</span>}
+      {notice && (
+        <span role="status" className="text-muted-foreground">
+          {notice}
+        </span>
+      )}
     </span>
   );
 }

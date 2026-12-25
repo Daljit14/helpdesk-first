@@ -10,6 +10,10 @@ import {
   ImageIcon,
 } from "lucide-react";
 import { getAttachmentAccessUrl } from "@/app/actions/attachments";
+import {
+  attachmentScanState,
+  scanStateLabel,
+} from "@/lib/attachments/scan-state";
 
 export type AttachmentListItem = {
   id: string;
@@ -31,17 +35,20 @@ function sizeLabel(bytes: number): string {
 }
 
 function statusLabel(item: AttachmentListItem): string {
-  if (item.status === "rejected")
-    return `Rejected${item.rejection_reason ? ` (${item.rejection_reason})` : ""}`;
-  if (item.scan_verdict === "unscanned") return "Not virus-scanned";
-  return item.status[0]?.toUpperCase() + item.status.slice(1);
+  if (item.status === "legal_hold") return "Legal hold";
+  return scanStateLabel(attachmentScanState(item), item.rejection_reason);
+}
+
+function servable(item: AttachmentListItem): boolean {
+  return item.status === "ready" && attachmentScanState(item) === "clean";
 }
 
 function StatusIcon({ item }: { item: AttachmentListItem }) {
-  if (item.status === "rejected") {
+  const state = attachmentScanState(item);
+  if (state === "infected" || state === "rejected" || state === "scan_failed") {
     return <AlertTriangle className="h-3.5 w-3.5" aria-hidden />;
   }
-  if (item.status === "ready") {
+  if (servable(item)) {
     return <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />;
   }
   return <Circle className="h-3.5 w-3.5" aria-hidden />;
@@ -103,7 +110,7 @@ export function AttachmentList({
                   <StatusIcon item={attachment} />
                   {statusLabel(attachment)}
                 </span>
-                {attachment.status === "ready" && (
+                {servable(attachment) && (
                   <button
                     type="button"
                     onClick={() => openAttachment(attachment.id)}

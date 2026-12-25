@@ -5,6 +5,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getAdminSession, recordAudit } from "@/lib/admin/auth";
 import { isSecureAttachmentsEnabled } from "@/lib/admin/flags";
 import { encryptAttachmentScanDetail } from "@/lib/security/ticket-crypto";
+import { PRIVATE_BUCKET } from "@/lib/attachments/constants";
+import { attachmentScanState } from "@/lib/attachments/scan-state";
+import { createScanner } from "@/lib/attachments/scanner";
 
 const policySchema = z.object({
   maxFilesPerTicket: z.number().int().min(1).max(50),
@@ -35,6 +38,10 @@ async function adminForAttachment(attachmentId: string): Promise<
         storage_path: string | null;
         quarantine_path: string | null;
         legal_hold: boolean;
+        scan_verdict: string | null;
+        sha256: string | null;
+        detected_mime: string | null;
+        deleted_at: string | null;
       };
     }
 > {
@@ -43,7 +50,9 @@ async function adminForAttachment(attachmentId: string): Promise<
   if (!session) return { error: "Not authorized." };
   const { data: row } = await createAdminClient()
     .from("ticket_attachments")
-    .select("id,organization_id,status,storage_path,quarantine_path,legal_hold")
+    .select(
+      "id,organization_id,status,storage_path,quarantine_path,legal_hold,scan_verdict,sha256,detected_mime,deleted_at"
+    )
     .eq("id", attachmentId)
     .eq("organization_id", session.organizationId)
     .maybeSingle();
@@ -51,37 +60,105 @@ async function adminForAttachment(attachmentId: string): Promise<
   return { session, row };
 }
 
+const REVIEWABLE_STATES = new Set(["pending_scan", "scan_failed", "unscanned"]);
+
+function reviewable(row: {
+  status: string;
+  scan_verdict: string | null;
+  deleted_at: string | null;
+}): boolean {
+  return (
+    ["ready", "scanning"].includes(row.status) &&
+    REVIEWABLE_STATES.has(attachmentScanState(row))
+  );
+}
+
 export async function adminRescanAttachment(
   attachmentId: string
 ): Promise<Result> {
   const found = await adminForAttachment(attachmentId);
   if ("error" in found) return found;
-  if (!["scanning", "unscanned"].includes(found.row.status)) {
-    return { error: "Only scanning attachments can be rescanned." };
+  const { row, session } = found;
+  if (!reviewable(row)) {
+    return { error: "Only attachments without a clean scan can be rescanned." };
   }
-  await createAdminClient()
+  if (!row.storage_path || !row.sha256 || !row.detected_mime) {
+    return {
+      error:
+        "This file never left quarantine. Reject it and ask the requester to upload it again.",
+    };
+  }
+  const admin = createAdminClient();
+  const downloaded = await admin.storage
+    .from(PRIVATE_BUCKET)
+    .download(row.storage_path);
+  if (downloaded.error || !downloaded.data)
+    return { error: "Unable to read the stored file." };
+  const bytes = new Uint8Array(await downloaded.data.arrayBuffer());
+  const scan = await createScanner().scan(bytes, {
+    sha256: row.sha256,
+    mime: row.detected_mime,
+  });
+  await admin.from("attachment_events").insert({
+    attachment_id: attachmentId,
+    organization_id: row.organization_id,
+    actor_id: session.userId,
+    actor_type: "employee",
+    event_type: "scan_completed",
+    detail: { engine: scan.engine, verdict: scan.verdict, rescan: true },
+  });
+  await recordAudit(session, "attachment.rescan", attachmentId);
+  if (scan.verdict === "infected" || scan.verdict === "suspicious") {
+    await admin
+      .from("ticket_attachments")
+      .update({
+        status: "rejected",
+        rejection_reason: "Security scan failed",
+        scan_engine: scan.engine,
+        scan_verdict: scan.verdict,
+        scanned_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", attachmentId);
+    await admin.storage.from(PRIVATE_BUCKET).remove([row.storage_path]);
+    return { error: "The scanner found malware. The file was removed." };
+  }
+  await admin
     .from("ticket_attachments")
     .update({
-      status: "scanning",
-      scan_verdict: null,
-      scan_detail: null,
+      status: "ready",
+      scan_engine: scan.engine,
+      scan_verdict: scan.verdict,
+      scan_detail: await encryptAttachmentScanDetail(
+        admin,
+        row.organization_id ?? "",
+        scan.detail ?? null
+      ),
+      scanned_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     })
     .eq("id", attachmentId);
-  await recordAudit(found.session, "attachment.rescan", attachmentId);
+  if (scan.verdict === "unscanned")
+    return { error: "No scanner is configured." };
+  if (scan.verdict === "error")
+    return { error: "The scan did not finish. Try again later." };
   return { success: true };
 }
 
+/** Audited staff override: the only way a file without a clean scan is served. */
 export async function adminMarkAttachmentSafe(
   attachmentId: string,
   reason: string
 ): Promise<Result> {
   const found = await adminForAttachment(attachmentId);
   if ("error" in found) return found;
-  if (!["scanning", "unscanned"].includes(found.row.status)) {
+  if (!reviewable(found.row)) {
     return {
-      error: "Only scanning or unscanned attachments can be marked safe.",
+      error: "Only attachments without a clean scan can be marked safe.",
     };
+  }
+  if (reason.trim().length < 3) {
+    return { error: "Give a reason for marking this file safe." };
   }
   if (!found.row.storage_path) {
     return { error: "Attachment has not reached private storage." };
@@ -108,7 +185,11 @@ export async function adminMarkAttachmentSafe(
     actor_id: found.session.userId,
     actor_type: "employee",
     event_type: "ready",
-    detail: { reason: reason.trim().slice(0, 500), manuallyApproved: true },
+    detail: {
+      reason: reason.trim().slice(0, 500),
+      manuallyApproved: true,
+      previousVerdict: found.row.scan_verdict,
+    },
   });
   await recordAudit(found.session, "attachment.mark_safe", attachmentId);
   return { success: true };
@@ -138,9 +219,7 @@ export async function adminRejectAttachment(
     detail: { reason: reason.trim().slice(0, 500) },
   });
   if (found.row.storage_path)
-    await admin.storage
-      .from("ticket-attachments-private")
-      .remove([found.row.storage_path]);
+    await admin.storage.from(PRIVATE_BUCKET).remove([found.row.storage_path]);
   if (found.row.quarantine_path)
     await admin.storage
       .from("ticket-attachments-quarantine")

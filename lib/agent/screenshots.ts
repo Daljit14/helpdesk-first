@@ -1,4 +1,5 @@
 import { PRIVATE_BUCKET } from "@/lib/attachments/constants";
+import { canServeAttachment } from "@/lib/attachments/scan-state";
 import { writeAttachmentEvent } from "@/app/actions/attachments";
 import { guardModelInput } from "@/lib/autonomy/guardrails/input";
 import { wrapUntrusted } from "./untrusted";
@@ -67,8 +68,13 @@ function screenshotMaxBytes(): number {
     : 5 * 1024 * 1024;
 }
 
-function scannerConfigured(): boolean {
-  return process.env.HELP_DESK_ATTACHMENT_SCANNER === "virustotal";
+/** Vision/OCR only ever sees attachments whose malware scan came back clean. */
+export function screenshotScanEligible(
+  row: Pick<AttachmentRow, "status" | "scan_verdict" | "deleted_at"> & {
+    storage_path: string | null;
+  }
+): boolean {
+  return canServeAttachment(row);
 }
 
 function reject(code: RejectionCode, message: string): ScreenshotIntakeResult {
@@ -105,12 +111,7 @@ export async function intakeScreenshots(
         "foreign",
         "That screenshot is not available to this session."
       );
-    if (
-      row.status !== "ready" ||
-      row.deleted_at ||
-      !["clean", "unscanned"].includes(row.scan_verdict ?? "") ||
-      (row.scan_verdict === "unscanned" && scannerConfigured())
-    )
+    if (!screenshotScanEligible(row))
       return reject("not_ready", "That screenshot is not ready for analysis.");
     if (
       !row.detected_mime?.startsWith("image/") ||

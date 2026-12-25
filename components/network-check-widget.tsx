@@ -526,7 +526,7 @@ export function NetworkCheckWidget() {
               className="hf-nc-number text-5xl font-extrabold tabular-nums tracking-tight"
             >
               {phase === "done" && result?.downloadMbps !== null && result
-                ? speed.toFixed(1)
+                ? speed.toFixed(speed >= 100 ? 0 : 1)
                 : phase === "download"
                   ? "···"
                   : "—"}

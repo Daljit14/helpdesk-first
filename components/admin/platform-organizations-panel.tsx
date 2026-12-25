@@ -92,6 +92,7 @@ export function PlatformOrganizationsPanel({
         </form>
       </Panel>
       <Panel
+        id="all-organizations"
         title="All organizations"
         description={`${organizations.length} ${organizations.length === 1 ? "organization" : "organizations"}, newest first`}
         icon={Globe2}

@@ -127,7 +127,10 @@ export function filterUsers(
       return false;
     }
     if (filter.method && !row.methods.includes(filter.method)) return false;
-    if (filter.status && row.status !== filter.status) return false;
+    // "This week" includes today, matching the "Signed in this week" count.
+    if (filter.status === "week") {
+      if (row.status !== "today" && row.status !== "week") return false;
+    } else if (filter.status && row.status !== filter.status) return false;
     return true;
   });
 }

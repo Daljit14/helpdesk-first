@@ -112,12 +112,14 @@ export default async function ConnectorsPage() {
       <StatGrid>
         <StatTile
           label="Provider"
+          href="#identity-connector"
           value={providerLabel}
           icon={KeyRound}
           index={0}
         />
         <StatTile
           label="Status"
+          href="#identity-connector"
           value={initial?.status ?? "—"}
           icon={ShieldCheck}
           tone={statusTone(initial?.status)}
@@ -125,6 +127,7 @@ export default async function ConnectorsPage() {
         />
         <StatTile
           label="Allowed groups"
+          href="#identity-connector"
           value={initial?.allowedGroupIds.length ?? 0}
           icon={UsersRound}
           tone="info"
@@ -132,6 +135,7 @@ export default async function ConnectorsPage() {
         />
         <StatTile
           label="Recovery URL"
+          href="#identity-connector"
           value={initial?.resetUrl ? "Set" : "Not set"}
           icon={Link2}
           tone={initial?.resetUrl ? "good" : "neutral"}
@@ -140,6 +144,7 @@ export default async function ConnectorsPage() {
       </StatGrid>
 
       <Panel
+        id="identity-connector"
         title="Identity connector"
         description="Choose a provider, save its credentials, then test the connection."
         icon={Lock}

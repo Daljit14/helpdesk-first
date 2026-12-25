@@ -92,6 +92,7 @@ export default async function AdminAttachmentsPage() {
       <StatGrid>
         <StatTile
           label="Rejected files"
+          href="#recent-files"
           value={rejected}
           icon={AlertTriangle}
           tone="danger"
@@ -100,6 +101,7 @@ export default async function AdminAttachmentsPage() {
         />
         <StatTile
           label="Scanning or unscanned"
+          href="#recent-files"
           value={inReview}
           icon={Clock}
           tone="warn"
@@ -107,6 +109,7 @@ export default async function AdminAttachmentsPage() {
         />
         <StatTile
           label="Max total per ticket"
+          href="#upload-limits"
           value={formatBytes(policy.maxTotalBytes)}
           icon={Upload}
           tone="info"
@@ -114,6 +117,7 @@ export default async function AdminAttachmentsPage() {
         />
         <StatTile
           label="Retention"
+          href="#upload-limits"
           value={policy.retentionDays}
           suffix=" days"
           icon={Timer}
@@ -124,6 +128,7 @@ export default async function AdminAttachmentsPage() {
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <Panel
+          id="upload-limits"
           title="Upload limits"
           description="Limits apply to every new file employees and agents attach."
           icon={ShieldCheck}
@@ -135,6 +140,7 @@ export default async function AdminAttachmentsPage() {
           />
         </Panel>
         <Panel
+          id="recent-files"
           title="Recent rejected or scanning files"
           icon={FileText}
           delay={0.15}

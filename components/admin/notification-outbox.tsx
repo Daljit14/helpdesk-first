@@ -105,6 +105,8 @@ export function NotificationOutbox({
             className={FIELD}
           >
             <option value="all">All</option>
+            <option value="pending,sending">Pending or sending</option>
+            <option value="failed,dead">Failed or dead</option>
             <option value="pending">Pending</option>
             <option value="sending">Sending</option>
             <option value="sent">Sent</option>

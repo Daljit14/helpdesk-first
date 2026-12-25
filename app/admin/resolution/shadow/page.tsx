@@ -77,12 +77,14 @@ export default async function ShadowReviewPage() {
       <StatGrid columns={6}>
         <StatTile
           label="Decisions"
+          href="#shadow-decisions"
           value={m.total}
           icon={ListChecks}
           index={0}
         />
         <StatTile
           label="Agreement"
+          href="#shadow-decisions"
           value={`${Math.round(m.agreementRate * 100)}%`}
           icon={CheckCircle2}
           tone="good"
@@ -91,6 +93,7 @@ export default async function ShadowReviewPage() {
         />
         <StatTile
           label="Unsafe plans"
+          href="#shadow-decisions"
           value={`${Math.round(m.unsafePlanRate * 100)}%`}
           icon={AlertTriangle}
           tone="danger"
@@ -99,6 +102,7 @@ export default async function ShadowReviewPage() {
         />
         <StatTile
           label="False allows"
+          href="#shadow-decisions"
           value={`${Math.round(m.falseAllowRate * 100)}%`}
           icon={XCircle}
           tone="warn"
@@ -107,6 +111,7 @@ export default async function ShadowReviewPage() {
         />
         <StatTile
           label="Planner latency"
+          href="#shadow-decisions"
           value={`${Math.round(m.plannerLatencyMs)}ms`}
           icon={Clock}
           tone="info"
@@ -114,6 +119,7 @@ export default async function ShadowReviewPage() {
         />
         <StatTile
           label="Planner cost"
+          href="#shadow-decisions"
           value={`${m.plannerCostCents.toFixed(2)}¢`}
           icon={Gauge}
           tone="neutral"
@@ -132,6 +138,7 @@ export default async function ShadowReviewPage() {
       )}
 
       <Panel
+        id="shadow-decisions"
         title="Shadow decisions"
         description={`${overview.decisions.length} planner decisions to review`}
         icon={Bot}

@@ -129,6 +129,7 @@ export default async function UsersPage({
       <StatGrid>
         <StatTile
           label="Signed in today"
+          href="/admin/users?status=today#accounts"
           value={overview.counts.today}
           icon={Clock3}
           tone="good"
@@ -136,6 +137,7 @@ export default async function UsersPage({
         />
         <StatTile
           label="Signed in this week"
+          href="/admin/users?status=week#accounts"
           value={overview.counts.week}
           icon={CalendarDays}
           tone="info"
@@ -143,6 +145,7 @@ export default async function UsersPage({
         />
         <StatTile
           label="Never signed in"
+          href="/admin/users?status=never#accounts"
           value={overview.counts.never}
           icon={UserRoundX}
           tone="warn"
@@ -150,6 +153,7 @@ export default async function UsersPage({
         />
         <StatTile
           label="Signed in with Google"
+          href="/admin/users?method=google#accounts"
           value={overview.counts.google}
           icon={Globe2}
           index={3}
@@ -157,6 +161,7 @@ export default async function UsersPage({
       </StatGrid>
 
       <Panel
+        id="accounts"
         title="User accounts"
         description="Sign-in methods and recent activity from Supabase Auth."
         icon={UsersRound}

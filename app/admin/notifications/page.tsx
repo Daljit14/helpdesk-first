@@ -31,6 +31,11 @@ export default async function NotificationsPage({
   ]);
   if (!rows || !stats) notFound();
   const deliveryRate = stats.total > 0 ? stats.sent / stats.total : 0;
+  const current = status ?? "all";
+  const filterLink = (value: string) =>
+    value === "all"
+      ? "/admin/notifications#outbox"
+      : `/admin/notifications?status=${value}#outbox`;
   return (
     <AdminPage>
       <AdminHero
@@ -63,6 +68,8 @@ export default async function NotificationsPage({
           value={stats.total}
           icon={Inbox}
           hint="all notifications"
+          href={filterLink("all")}
+          active={current === "all"}
         />
         <StatTile
           label="Pending"
@@ -70,6 +77,8 @@ export default async function NotificationsPage({
           icon={Clock}
           tone="warn"
           hint="pending or sending"
+          href={filterLink("pending,sending")}
+          active={current === "pending,sending"}
         />
         <StatTile
           label="Sent"
@@ -77,6 +86,8 @@ export default async function NotificationsPage({
           icon={CheckCircle2}
           tone="good"
           progress={deliveryRate}
+          href={filterLink("sent")}
+          active={current === "sent"}
           hint={`${Math.round(deliveryRate * 100)}% delivered`}
         />
         <StatTile
@@ -84,17 +95,20 @@ export default async function NotificationsPage({
           value={stats.failed}
           icon={AlertTriangle}
           tone="danger"
+          href={filterLink("failed,dead")}
+          active={current === "failed,dead"}
         />
       </StatGrid>
 
       <Panel
+        id="outbox"
         title="Outbox"
         description="Filter by status and replay dead notifications."
         icon={Bell}
       >
         <NotificationOutbox
           rows={rows}
-          status={status ?? "all"}
+          status={current}
           canReplay={session.role === "org_admin"}
         />
       </Panel>

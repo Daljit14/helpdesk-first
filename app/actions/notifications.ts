@@ -33,8 +33,12 @@ export async function getNotificationOutbox(
       "id,event_type,channel,subject,status,attempts,last_error,created_at"
     )
     .eq("organization_id", organizationId);
-  if (status && (OUTBOX_STATUSES as readonly string[]).includes(status))
-    query = query.eq("status", status);
+  // One status ("dead") or a group ("failed,dead"); unknown values are ignored.
+  const statuses = (status ?? "")
+    .split(",")
+    .filter((value) => (OUTBOX_STATUSES as readonly string[]).includes(value));
+  if (statuses.length === 1) query = query.eq("status", statuses[0]);
+  else if (statuses.length > 1) query = query.in("status", statuses);
   const { data } = await query
     .order("created_at", { ascending: false })
     .limit(OUTBOX_PAGE_SIZE);

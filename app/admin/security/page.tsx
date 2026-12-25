@@ -198,12 +198,14 @@ export default async function SecurityPage() {
       <StatGrid>
         <StatTile
           label="Audit events"
+          href="#audit-log"
           value={total.count ?? rows.length}
           icon={FileClock}
           index={0}
         />
         <StatTile
           label="Last 7 days"
+          href="#audit-log"
           value={last7}
           icon={Activity}
           tone="info"
@@ -211,6 +213,7 @@ export default async function SecurityPage() {
         />
         <StatTile
           label="Admin actions"
+          href="#audit-log"
           value={adminActions}
           icon={UserCog}
           tone="warn"
@@ -219,6 +222,7 @@ export default async function SecurityPage() {
         />
         <StatTile
           label="Security score"
+          href="#security-checklist"
           value={score}
           suffix="%"
           icon={ShieldCheck}
@@ -264,7 +268,12 @@ export default async function SecurityPage() {
             <span>Today</span>
           </div>
         </Panel>
-        <Panel title="Security checklist" icon={ShieldCheck} delay={0.15}>
+        <Panel
+          id="security-checklist"
+          title="Security checklist"
+          icon={ShieldCheck}
+          delay={0.15}
+        >
           <ul className="space-y-2.5">
             {checks.map((check) => (
               <li key={check.label}>
@@ -308,6 +317,7 @@ export default async function SecurityPage() {
           <BarRows items={actionCounts} empty="No audit events yet." />
         </Panel>
         <Panel
+          id="audit-log"
           title="Audit log"
           description="Latest 200 events"
           icon={FileClock}

@@ -228,12 +228,14 @@ export default async function DevicesPage({
       <StatGrid>
         <StatTile
           label="Enrolled devices"
+          href="#enrolled-devices"
           value={deviceRows.length}
           icon={Laptop}
           index={0}
         />
         <StatTile
           label="Active"
+          href="#enrolled-devices"
           value={fleet.active}
           icon={Wifi}
           tone="good"
@@ -245,6 +247,7 @@ export default async function DevicesPage({
         />
         <StatTile
           label="Open enrollment tokens"
+          href="#enrollment-tokens"
           value={fleet.openTokens}
           icon={KeyRound}
           tone="info"
@@ -253,6 +256,7 @@ export default async function DevicesPage({
         />
         <StatTile
           label="Shadow actions"
+          href="#shadow-actions"
           value={shadows.length}
           icon={Eye}
           tone="warn"
@@ -289,7 +293,12 @@ export default async function DevicesPage({
       </Panel>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <Panel title="Enrollment tokens" icon={KeyRound} delay={0.2}>
+        <Panel
+          id="enrollment-tokens"
+          title="Enrollment tokens"
+          icon={KeyRound}
+          delay={0.2}
+        >
           <div className="space-y-3">
             {tokenRows.map((token) => (
               <div
@@ -317,6 +326,7 @@ export default async function DevicesPage({
         </Panel>
 
         <Panel
+          id="shadow-actions"
           title="Shadow actions"
           icon={Eye}
           delay={0.25}
@@ -394,6 +404,7 @@ export default async function DevicesPage({
       </div>
 
       <Panel
+        id="enrolled-devices"
         title="Enrolled devices"
         description={`${deviceRows.length} ${deviceRows.length === 1 ? "device" : "devices"} · ${fleet.active} active`}
         icon={Cpu}

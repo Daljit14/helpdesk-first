@@ -430,8 +430,8 @@ export function NetworkCheckWidget() {
               return (
                 <text
                   key={mbps}
-                  x={r(110 + Math.cos(a) * 50)}
-                  y={r(110 + Math.sin(a) * 50 + 3.5)}
+                  x={r(110 + Math.cos(a) * 52)}
+                  y={r(110 + Math.sin(a) * 52 + 3.5)}
                   textAnchor="middle"
                   fontSize="10"
                   fontWeight="600"
@@ -493,7 +493,7 @@ export function NetworkCheckWidget() {
               }}
             >
               <path
-                d="M110 30 L110 58"
+                d="M110 30 L110 46"
                 stroke="currentColor"
                 strokeWidth="4"
                 strokeLinecap="round"
@@ -608,9 +608,10 @@ export function NetworkCheckWidget() {
                     <div className="flex h-full w-full items-end">
                       <div
                         className={cn(
-                          "w-full rounded-lg transition-[height] duration-500 ease-out",
+                          "hf-nc-bar w-full rounded-lg transition-[height] duration-500 ease-out",
                           tone ? TONE_BAR[tone] : "bg-white/10"
                         )}
+                        data-tone={tone ?? undefined}
                         style={{ height: `${h}%` }}
                       />
                     </div>

@@ -34,10 +34,16 @@ export function InstallPrompt() {
     return () => window.removeEventListener("beforeinstallprompt", handler);
   }, []);
 
-  if (pathname?.startsWith("/admin") || !deferred || dismissed) return null;
+  if (
+    pathname?.startsWith("/admin") ||
+    pathname?.startsWith("/assistant") ||
+    !deferred ||
+    dismissed
+  )
+    return null;
 
   return (
-    <div className="glass glass--solid fixed bottom-4 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 items-center gap-3 p-4">
+    <div className="glass glass--solid fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 items-center gap-3 p-4">
       <Download className="h-5 w-5 shrink-0 text-primary" aria-hidden />
       <p className="flex-1 text-sm">
         Install HelpDesk First for quicker, offline-friendly access.
@@ -57,7 +63,7 @@ export function InstallPrompt() {
           window.localStorage.setItem("hf-install-dismissed", "1");
           setDismissed(true);
         }}
-        className="text-sm text-muted-foreground hover:text-foreground"
+        className="min-h-10 shrink-0 px-1 text-sm text-muted-foreground hover:text-foreground"
       >
         Not now
       </button>

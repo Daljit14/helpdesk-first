@@ -458,14 +458,15 @@ html[data-chat] .hfc-content .hf-nc-bar[data-tone="bad"] {
     scale: 1;
   }
 }
+/* Uses transform, not the translate/scale properties, so the hover lift
+   and press squash (which use translate/scale) still show on cards that
+   have finished rising in. */
 @keyframes hf-mi-reveal {
   from {
-    translate: 0 28px;
-    scale: 0.96;
+    transform: translateY(28px) scale(0.96);
   }
   to {
-    translate: 0 0;
-    scale: 1;
+    transform: none;
   }
 }
 @keyframes hf-mi-wiggle {

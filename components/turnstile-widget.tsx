@@ -15,6 +15,7 @@ declare global {
           "expired-callback": () => void;
           "error-callback": () => void;
           theme: "auto";
+          size?: "normal" | "compact";
         }
       ) => string;
     };
@@ -49,6 +50,9 @@ export function TurnstileWidget({
       "expired-callback": () => setToken(""),
       "error-callback": () => setToken(""),
       theme: "auto",
+      // The normal widget is a fixed 300px wide; on narrow phones it would
+      // stick out of the form card, so use the compact one there.
+      size: containerRef.current.offsetWidth < 300 ? "compact" : "normal",
     });
     renderedRef.current = true;
   }, [siteKey]);
@@ -75,7 +79,7 @@ export function TurnstileWidget({
         strategy="afterInteractive"
         onLoad={renderWidget}
       />
-      <div ref={containerRef} />
+      <div ref={containerRef} className="w-full max-w-full" />
       <input type="hidden" name="captchaToken" value={token} />
     </>
   );

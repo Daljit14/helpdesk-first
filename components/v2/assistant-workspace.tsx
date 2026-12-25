@@ -163,11 +163,27 @@ export function AssistantWorkspace({
   useEffect(() => {
     const root = chatRootRef.current;
     if (!chatUi || !root || typeof ResizeObserver === "undefined") return;
-    // Keep the newest message above the sticky composer on short screens.
+    // Keep the newest message above the sticky composer on short screens,
+    // but only while the reader is following along at the bottom. Someone
+    // who scrolled up to reread an older answer shouldn't be pulled down.
+    let following = true;
+    let seenCount = 0;
+    const trackFollowing = () => {
+      const messages = root.querySelectorAll<HTMLElement>("[data-msg]");
+      const last = messages[messages.length - 1];
+      if (!last) return;
+      following =
+        last.getBoundingClientRect().bottom <= window.innerHeight + 240;
+    };
     const revealLatest = () => {
       const messages = root.querySelectorAll<HTMLElement>("[data-msg]");
-      if (messages.length < 2) return;
       const last = messages[messages.length - 1];
+      // Sending a message always brings the conversation back into view.
+      if (messages.length > seenCount && last?.dataset.msg === "user") {
+        following = true;
+      }
+      seenCount = messages.length;
+      if (!following || !last || messages.length < 2) return;
       const rect = last.getBoundingClientRect();
       const shift = new DOMMatrixReadOnly(getComputedStyle(last).transform).m42;
       const dock = root.querySelector(".hfc-dock");
@@ -182,7 +198,11 @@ export function AssistantWorkspace({
     };
     const observer = new ResizeObserver(revealLatest);
     observer.observe(root);
-    return () => observer.disconnect();
+    window.addEventListener("scroll", trackFollowing, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", trackFollowing);
+    };
   }, [chatUi]);
 
   const userTurns = transcript
@@ -1230,9 +1250,9 @@ function Message({
   if (side === "user") {
     return (
       <div data-msg="user" className="hf-rise flex justify-end">
-        <div className="max-w-[85%] rounded-2xl rounded-br-md bg-primary px-4 py-3 text-primary-foreground shadow-sm">
+        <div className="min-w-0 max-w-[85%] rounded-2xl rounded-br-md bg-primary px-4 py-3 text-primary-foreground shadow-sm">
           <span className="sr-only">You: </span>
-          <p className="whitespace-pre-wrap">{text}</p>
+          <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{text}</p>
         </div>
       </div>
     );
@@ -1245,7 +1265,7 @@ function Message({
       >
         <Bot className="h-5 w-5" />
       </span>
-      <div className="max-w-[85%] rounded-2xl rounded-bl-md border border-border bg-card px-4 py-3 shadow-sm">
+      <div className="min-w-0 max-w-[85%] rounded-2xl rounded-bl-md border border-border bg-card px-4 py-3 shadow-sm [overflow-wrap:anywhere]">
         <p className="mb-1 text-xs font-bold text-muted-foreground">
           Assistant
         </p>

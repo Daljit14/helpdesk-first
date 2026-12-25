@@ -457,7 +457,9 @@ export default async function TicketPage({
                 <>
                   <div className="glass-strong p-5">
                     <h2 className="font-semibold">Original problem</h2>
-                    <p className="mt-3 whitespace-pre-wrap">{ticket.message}</p>
+                    <p className="mt-3 whitespace-pre-wrap [overflow-wrap:anywhere]">
+                      {ticket.message}
+                    </p>
                     <p className="mt-3 text-sm text-muted-foreground">
                       Platform: {ticket.platform ?? "Other"} · Created{" "}
                       {new Date(ticket.created_at).toLocaleString()}

@@ -27,11 +27,11 @@ export function ContinueCard({
     >
       <span
         aria-hidden
-        className="absolute -top-20 right-24 h-64 w-64 rounded-full bg-white/10"
+        className="hf-continue-deco absolute -top-20 right-24 h-64 w-64 rounded-full bg-white/10"
       />
       <span
         aria-hidden
-        className="absolute -bottom-28 left-1/3 h-60 w-60 rounded-full bg-pink-400/20"
+        className="hf-continue-deco absolute -bottom-28 left-1/3 h-60 w-60 rounded-full bg-pink-400/20"
       />
       <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center">
         <div className="flex max-w-xl flex-col gap-3">
@@ -51,7 +51,7 @@ export function ContinueCard({
           <div className="mt-1 flex flex-wrap gap-2.5">
             <Link
               href={`/issues/${session.issueSlug}/guide?platform=${platformSlug(normalizePlatform(session.platform) ?? "Other")}`}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-5 text-[15px] font-extrabold text-[#3b2a8f] shadow-sm hover:bg-white/90"
+              className="hf-continue-resume inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-5 text-[15px] font-extrabold text-[#3b2a8f] shadow-sm hover:bg-white/90"
             >
               <History className="h-4 w-4" aria-hidden />
               Resume

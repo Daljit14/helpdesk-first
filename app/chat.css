@@ -667,10 +667,9 @@ html[data-chat].dark .hfc-composer {
 }
 .hfc-tools {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   padding-bottom: 2px;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
 .hfc-tools::-webkit-scrollbar {
   display: none;
@@ -1434,5 +1433,75 @@ svg[data-pop] {
   .hfc-send-spinner,
   .hf-btn-spinner {
     animation-duration: 1.6s;
+  }
+}
+
+/* ---------- Screen-size fixes (phone, tablet, laptop) ---------- */
+html[data-chat] {
+  --hfc-topbar-h: calc(56px + env(safe-area-inset-top));
+  /* Skip link and #anchors land below the sticky top bar, not under it. */
+  scroll-padding-top: calc(var(--hfc-topbar-h) + 12px);
+}
+/* A stray wide element (a pasted link, a code block) must never make the
+   whole page scroll sideways on a phone. clip, unlike hidden, keeps
+   position: sticky working. */
+html[data-chat] body {
+  overflow-x: clip;
+}
+
+/* Sticky bars on inner pages were placed for the old 64px header. */
+html[data-chat] .hfc-content .sticky.top-16 {
+  top: calc(var(--hfc-topbar-h) + 8px);
+}
+html[data-chat] .hfc-content .sticky.top-24 {
+  top: calc(var(--hfc-topbar-h) + 12px);
+}
+
+/* Guide outcome buttons: long labels wrap inside the button instead of
+   spilling out of it on tablets and narrow laptop windows. */
+html[data-chat] .hfc-content .hf-step-outcomes > button {
+  height: auto;
+  min-width: 0;
+  white-space: normal;
+  text-align: center;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  line-height: 1.25;
+}
+
+/* "Pick up where you left off": no big decorative circles, and Resume is
+   the main (filled) button like everywhere else. */
+html[data-chat] .hfc-content .hf-continue-deco {
+  display: none;
+}
+html[data-chat] .hfc-content .hf-continue-resume {
+  border-radius: 999px;
+  background: var(--hfc-btn);
+  color: var(--hfc-btn-text);
+}
+html[data-chat] .hfc-content .hf-continue-resume:hover {
+  background: color-mix(in srgb, var(--hfc-btn) 82%, var(--hfc-bg));
+}
+html[data-chat] .hfc-content .hf-continue-resume ~ button {
+  border-radius: 999px;
+}
+
+/* Light mode: text boxes inside tools (keyboard, mic, reports) were left
+   near-black while their text turned grey, which was hard to read.
+   Camera and meeting previews (video) stay dark. */
+html[data-chat]:not(.dark)
+  .hfc-content
+  [class~="bg-[#0a0716]"]:not(.aspect-video, .aspect-video *) {
+  background: var(--hfc-surface-2);
+}
+
+/* Touch screens: buttons at least 40px tall so they're easy to tap. */
+@media (pointer: coarse) {
+  html[data-chat] :is(.hfc-pill-btn, .hfc-chip-select) {
+    height: 40px;
+  }
+  html[data-chat] .hfc-send-btn {
+    width: 40px;
+    height: 40px;
   }
 }

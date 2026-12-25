@@ -395,7 +395,10 @@ export function TicketsTable({
                   <AttachmentLink path={ticket.attachment_path} />
                 ) : null}
               </td>
-              <td className="whitespace-nowrap px-4 py-4 align-top text-muted-foreground">
+              <td
+                className="whitespace-nowrap px-4 py-4 align-top text-muted-foreground"
+                suppressHydrationWarning
+              >
                 {new Date(ticket.created_at).toLocaleDateString()}
               </td>
             </tr>
@@ -501,7 +504,10 @@ function PortalTicketSection({
                 ) : ticket.attachment_path ? (
                   <AttachmentLink path={ticket.attachment_path} />
                 ) : null}
-                <p className="mt-3 text-xs text-muted-foreground">
+                <p
+                  className="mt-3 text-xs text-muted-foreground"
+                  suppressHydrationWarning
+                >
                   {new Date(ticket.created_at).toLocaleDateString()}
                 </p>
               </li>

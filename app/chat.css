@@ -1310,7 +1310,7 @@ html[data-chat] .hfc-content .hf-auth-title {
   border: 2px solid currentColor;
   border-right-color: transparent;
   border-radius: 50%;
-  animation: hf-spin 0.7s linear infinite;
+  animation: hf-mi-spin 0.7s linear infinite;
 }
 .hfc-send-spinner {
   opacity: 0;
@@ -1349,7 +1349,7 @@ html[data-chat] .hfc-content .hf-auth-title {
   border-width: 2px;
   opacity: 1;
 }
-@keyframes hf-spin {
+@keyframes hf-mi-spin {
   to {
     transform: rotate(360deg);
   }
@@ -1370,12 +1370,12 @@ html[data-chat] .hfc-content .hf-auth-title {
   clip-path: inset(0 0 0 0);
 }
 .hf-liquid[data-pop] {
-  animation: hf-slosh 0.6s 0.3s ease-out both;
+  animation: hf-mi-slosh 0.6s 0.3s ease-out both;
 }
 .hf-liquid[data-pop] .hf-liquid-fill {
-  animation: hf-fill 0.45s cubic-bezier(0.5, 0, 0.2, 1) both;
+  animation: hf-mi-fill 0.45s cubic-bezier(0.5, 0, 0.2, 1) both;
 }
-@keyframes hf-fill {
+@keyframes hf-mi-fill {
   from {
     clip-path: inset(100% 0 0 0);
   }
@@ -1383,7 +1383,7 @@ html[data-chat] .hfc-content .hf-auth-title {
     clip-path: inset(0 0 0 0);
   }
 }
-@keyframes hf-slosh {
+@keyframes hf-mi-slosh {
   0%,
   100% {
     transform: none;
@@ -1401,9 +1401,9 @@ html[data-chat] .hfc-content .hf-auth-title {
 
 /* Rating thumbs pop when picked. */
 svg[data-pop] {
-  animation: hf-pop 0.42s cubic-bezier(0.34, 1.6, 0.64, 1);
+  animation: hf-mi-pop 0.42s cubic-bezier(0.34, 1.6, 0.64, 1);
 }
-@keyframes hf-pop {
+@keyframes hf-mi-pop {
   0% {
     transform: scale(1);
   }

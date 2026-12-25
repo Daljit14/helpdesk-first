@@ -32,6 +32,7 @@ import {
   type FooterStatus,
 } from "@/components/shell/footer-status";
 import { cn } from "@/lib/utils";
+import { BrandMark } from "@/components/shell/brand-mark";
 
 type FooterLink = { href: string; label: string; icon: LucideIcon };
 
@@ -116,21 +117,8 @@ function FooterColumn({
 
 function LogoMark({ status }: { status: FooterStatus }) {
   return (
-    <span
-      aria-hidden
-      className="hf-logomark relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"
-    >
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={2.2}
-        className="h-5 w-5"
-      >
-        <circle cx="12" cy="12" r="9" />
-        <circle cx="12" cy="12" r="4" />
-        <path d="m5.6 5.6 3.6 3.6M14.8 14.8l3.6 3.6M18.4 5.6l-3.6 3.6M9.2 14.8l-3.6 3.6" />
-      </svg>
+    <span aria-hidden className="relative inline-flex shrink-0">
+      <BrandMark />
       {/* Live status indicator: mirrors the status pill colour. */}
       <span
         className={cn(

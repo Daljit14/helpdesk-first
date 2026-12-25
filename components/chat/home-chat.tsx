@@ -20,6 +20,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { SAFE_USE_WARNING } from "@/lib/ui-copy";
+import { useMagnetic } from "@/lib/use-magnetic";
 import { normalizePlatform, platformSlug } from "@/lib/platform";
 import { CATEGORIES, ISSUES, type Device } from "@/lib/issues";
 
@@ -97,6 +98,7 @@ export function HomeChat({
   // True while the assistant page is loading after "Get help", so the send
   // button turns into a spinner instead of looking like nothing happened.
   const [sending, startSending] = useTransition();
+  const sendRef = useMagnetic<HTMLButtonElement>();
   const [problem, setProblem] = useState(initialQuery);
   const [device, setDevice] = useState<Device | "">(
     normalizePlatform(initialPlatform) ?? ""
@@ -204,8 +206,9 @@ export function HomeChat({
               </span>
               <span className="hfc-spacer" />
               <button
+                ref={sendRef}
                 type="submit"
-                className="hfc-send-btn"
+                className="hfc-send-btn hf-magnetic"
                 aria-label="Get help"
                 aria-busy={sending || undefined}
                 data-sending={sending || undefined}

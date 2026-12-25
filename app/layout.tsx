@@ -4,6 +4,7 @@ import Script from "next/script";
 import { ReactNode } from "react";
 import "./globals.css";
 import "./chat.css";
+import "./motion.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { AppShell } from "@/components/shell/app-shell";
 import { ServiceWorkerRegister } from "@/components/sw-register";

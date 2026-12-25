@@ -418,7 +418,7 @@ export async function finalizeAttachmentUpload(
   await writeAttachmentEvent(row, "ready", "system", null, {
     scanVerdict: scan.verdict,
   });
-  return { status: scan.verdict === "error" ? "scanning" : "ready" };
+  return { status: "ready" };
 }
 
 export async function deleteOwnAttachment(

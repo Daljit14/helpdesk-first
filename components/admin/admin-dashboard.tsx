@@ -910,7 +910,6 @@ export function AdminDashboard({
         },
         {
           label: "Needs human",
-          filter: { queue: "needs_human" } as Partial<AdminFilters>,
           value: workflow.needsHuman,
           tone: "warn",
           icon: UserRound,
@@ -1035,6 +1034,7 @@ export function AdminDashboard({
         },
         {
           label: "Needs human",
+          filter: { queue: "needs_human" } as Partial<AdminFilters>,
           value: workflow.needsHuman,
           color: "var(--adm-esc)",
         },

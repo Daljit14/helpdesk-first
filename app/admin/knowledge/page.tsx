@@ -58,6 +58,17 @@ const STATUS_LABEL: Record<string, string> = {
   retired: "Retired",
 };
 
+/** This organization's AI provider calls from the last 24 hours. */
+async function recentProviderCalls(organizationId: string) {
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  return createAdminClient()
+    .from("ai_provider_calls")
+    .select("outcome")
+    .eq("organization_id", organizationId)
+    .gte("created_at", since)
+    .limit(1000);
+}
+
 export default async function KnowledgePage({
   searchParams,
 }: {
@@ -74,7 +85,6 @@ export default async function KnowledgePage({
       : undefined,
     q: params.q,
   });
-  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
   const [
     { data: calls },
     revisions,
@@ -83,12 +93,7 @@ export default async function KnowledgePage({
     healthFindings,
     freshness,
   ] = await Promise.all([
-    createAdminClient()
-      .from("ai_provider_calls")
-      .select("outcome")
-      .eq("organization_id", session.organizationId)
-      .gte("created_at", since)
-      .limit(1000),
+    recentProviderCalls(session.organizationId),
     listRevisionsForGuides(
       guides.map((guide) => guide.id),
       session.organizationId

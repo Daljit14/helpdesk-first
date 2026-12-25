@@ -17,11 +17,7 @@ import {
   isKnowledgeHealthEnabled,
   isKnowledgeLearningEnabled,
 } from "@/lib/admin/flags";
-import {
-  listGuideRevisions,
-  listGuides,
-  type GuideRevision,
-} from "@/lib/knowledge/governance";
+import { listGuides, listRevisionsForGuides } from "@/lib/knowledge/governance";
 import { KnowledgeTable } from "@/components/admin/knowledge-table";
 import { KnowledgeDrafts } from "@/components/admin/knowledge-drafts";
 import { KnowledgeHealth } from "@/components/admin/knowledge-health";
@@ -62,6 +58,17 @@ const STATUS_LABEL: Record<string, string> = {
   retired: "Retired",
 };
 
+/** This organization's AI provider calls from the last 24 hours. */
+async function recentProviderCalls(organizationId: string) {
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  return createAdminClient()
+    .from("ai_provider_calls")
+    .select("outcome")
+    .eq("organization_id", organizationId)
+    .gte("created_at", since)
+    .limit(1000);
+}
+
 export default async function KnowledgePage({
   searchParams,
 }: {
@@ -78,30 +85,33 @@ export default async function KnowledgePage({
       : undefined,
     q: params.q,
   });
-  const { data: calls } = await createAdminClient()
-    .from("ai_provider_calls")
-    .select("outcome");
-  const revisions = Object.fromEntries(
-    await Promise.all(
-      guides.map(async (guide) => [
-        guide.id,
-        await listGuideRevisions(guide.id, session.organizationId),
-      ])
-    )
-  ) as Record<string, GuideRevision[]>;
-  const drafts = isKnowledgeLearningEnabled()
-    ? await listKnowledgeDrafts(session.organizationId)
-    : [];
+  const [
+    { data: calls },
+    revisions,
+    drafts,
+    clusters,
+    healthFindings,
+    freshness,
+  ] = await Promise.all([
+    recentProviderCalls(session.organizationId),
+    listRevisionsForGuides(
+      guides.map((guide) => guide.id),
+      session.organizationId
+    ),
+    isKnowledgeLearningEnabled()
+      ? listKnowledgeDrafts(session.organizationId)
+      : Promise.resolve([]),
+    isKnowledgeCaptureEnabled()
+      ? listKnowledgeDraftClusters(session.organizationId)
+      : Promise.resolve([]),
+    isKnowledgeHealthEnabled()
+      ? listKnowledgeHealthFindings(session.organizationId)
+      : Promise.resolve([]),
+    isKnowledgeFreshnessEnabled()
+      ? listGuideFreshness(session.organizationId)
+      : Promise.resolve([]),
+  ]);
   const captureEnabled = isKnowledgeCaptureEnabled();
-  const clusters = captureEnabled
-    ? await listKnowledgeDraftClusters(session.organizationId)
-    : [];
-  const healthFindings = isKnowledgeHealthEnabled()
-    ? await listKnowledgeHealthFindings(session.organizationId)
-    : [];
-  const freshness = isKnowledgeFreshnessEnabled()
-    ? await listGuideFreshness(session.organizationId)
-    : [];
 
   const approved = guides.filter((guide) => guide.status === "approved").length;
   const inReview = guides.filter(
@@ -124,7 +134,13 @@ export default async function KnowledgePage({
     }))
     .filter((row) => row.count > 0);
   const aiEnabled = process.env.HELP_DESK_AI_ENABLED === "true";
-  const outcomes = (calls ?? []).map((call) => call.outcome);
+  // "ok 5, error 1" rather than every call's outcome one by one.
+  const outcomeCounts = new Map<string, number>();
+  for (const call of calls ?? [])
+    outcomeCounts.set(call.outcome, (outcomeCounts.get(call.outcome) ?? 0) + 1);
+  const outcomes = [...outcomeCounts].map(
+    ([outcome, count]) => `${outcome} ${count}`
+  );
   const budget = getDailyCallBudget();
 
   return (

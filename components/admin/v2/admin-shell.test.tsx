@@ -155,9 +155,7 @@ describe("AdminShell", () => {
     expect(
       screen.getByText("Security and Audit").closest("[aria-disabled]")
     ).toHaveAttribute("aria-disabled", "true");
-    expect(
-      screen.getByLabelText("2 pending notifications")
-    ).toBeInTheDocument();
+    expect(screen.getByLabelText("2 failed notifications")).toBeInTheDocument();
   });
 
   it("filters departments by labels and keywords", () => {

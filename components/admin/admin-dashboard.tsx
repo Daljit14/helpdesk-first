@@ -1051,48 +1051,24 @@ export function AdminDashboard({
     .map((row) => ({ key: row.agent || "Unassigned", count: row.open }))
     .sort((a, b) => b.count - a.count)
     .slice(0, 6);
-  const sparks = Array.from({ length: 10 }, (_, i) => i);
 
   return (
     <div className="mx-auto w-full max-w-[1600px] space-y-5 px-4 py-6 sm:px-6 lg:px-8">
-      {/* ---------- Hero ---------- */}
-      <section className="hf-adm-hero hf-rise relative overflow-hidden rounded-[28px] px-5 pt-6 shadow-[0_24px_50px_-28px_var(--primary)] sm:px-7">
-        <span
-          aria-hidden
-          className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-[radial-gradient(closest-side,rgb(255_255_255/0.28),transparent)]"
-        />
-        <span
-          aria-hidden
-          className="pointer-events-none absolute -bottom-32 left-[38%] h-72 w-72 rounded-full bg-[radial-gradient(closest-side,rgb(255_214_248/0.4),transparent)]"
-        />
-        {sparks.map((i) => (
-          <span
-            key={i}
-            aria-hidden
-            className="hf-adm-spark"
-            style={{
-              left: `${6 + i * 9.5}%`,
-              width: 4 + (i % 3) * 2,
-              height: 4 + (i % 3) * 2,
-              animationDuration: `${4 + (i % 4)}s`,
-              animationDelay: `${i * 0.6}s`,
-            }}
-          />
-        ))}
-        <div className="relative flex flex-wrap items-start justify-between gap-4">
+      {/* ---------- Heading ---------- */}
+      <header className="hf-rise pt-2">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
-            <p className="text-sm font-bold text-white/85">
+            <p className="text-[13px] font-medium text-muted-foreground">
               Organization: {snapshot.organizationName}
             </p>
-            <h1 className="mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl">
+            <h1 className="mt-1 text-[28px] font-semibold leading-tight tracking-[-0.01em] sm:text-[32px]">
               Operations
             </h1>
-            <p className="mt-2 max-w-2xl text-[15px] font-semibold text-white/90">
+            <p className="mt-2 max-w-2xl text-[15px] text-muted-foreground">
               {summary}
             </p>
-            <p className="mt-1 text-xs font-semibold text-white/75">
-              Live support operations dashboard · Last updated{" "}
-              {formatTime(lastSuccessAt)} · Next refresh{" "}
+            <p className="mt-1 text-xs text-muted-foreground">
+              Last updated {formatTime(lastSuccessAt)} · Next refresh{" "}
               {formatTime(lastSuccessAt + 300_000)}
             </p>
           </div>
@@ -1107,7 +1083,7 @@ export function AdminDashboard({
               onClick={() => void refresh()}
               disabled={status === "refreshing"}
               aria-busy={status === "refreshing"}
-              className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/35 bg-white/15 px-3.5 text-sm font-extrabold text-white backdrop-blur transition-colors hover:bg-white/25 disabled:opacity-70"
+              className="inline-flex h-9 items-center gap-2 rounded-full border border-border bg-background px-3.5 text-sm font-medium transition-colors hover:bg-muted disabled:opacity-60"
             >
               <RefreshCw
                 className={`h-4 w-4 ${status === "refreshing" ? "animate-spin" : ""}`}
@@ -1119,7 +1095,7 @@ export function AdminDashboard({
               type="button"
               onClick={() => exportTicketsCsv(visibleTickets)}
               disabled={visibleTickets.length === 0}
-              className="inline-flex h-10 items-center gap-2 rounded-xl bg-white px-3.5 text-sm font-extrabold text-[#3b2a8f] shadow-sm transition-transform hover:-translate-y-px disabled:opacity-60"
+              className="inline-flex h-9 items-center gap-2 rounded-full bg-foreground px-3.5 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-60"
             >
               <Download className="h-4 w-4" aria-hidden />
               Export CSV
@@ -1129,7 +1105,7 @@ export function AdminDashboard({
         <div
           role="tablist"
           aria-label="Operations sections"
-          className="relative mt-5 flex gap-1 overflow-x-auto"
+          className="mt-5 flex gap-1 overflow-x-auto border-b border-border"
         >
           {tabs.map((item, index) => {
             const selected = tab === item.id;
@@ -1147,19 +1123,15 @@ export function AdminDashboard({
                 tabIndex={selected ? 0 : -1}
                 onClick={() => setTab(item.id)}
                 onKeyDown={(event) => onTabKey(event, index)}
-                className={`flex h-11 shrink-0 items-center gap-2 rounded-t-2xl px-4 text-sm transition-colors ${
+                className={`-mb-px flex h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-sm transition-colors ${
                   selected
-                    ? "hf-swap bg-background font-extrabold text-foreground"
-                    : "font-bold text-white hover:bg-white/15"
+                    ? "border-foreground font-semibold text-foreground"
+                    : "border-transparent text-muted-foreground hover:text-foreground"
                 }`}
               >
                 {item.label}
                 {item.count !== undefined && (
-                  <span
-                    className={`rounded-full px-2 text-[11px] font-extrabold ${
-                      selected ? "bg-muted text-primary" : "bg-white/20"
-                    }`}
-                  >
+                  <span className="rounded-full bg-muted px-2 text-[11px] font-semibold text-muted-foreground">
                     {item.count}
                   </span>
                 )}
@@ -1167,7 +1139,7 @@ export function AdminDashboard({
             );
           })}
         </div>
-      </section>
+      </header>
 
       {error && (
         <p

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { Bell, CheckCircle2, Inbox, Mail, RotateCcw } from "lucide-react";
 import { replayNotifications } from "@/app/actions/notifications";
 import {
@@ -13,20 +14,17 @@ type Row = {
   id: string;
   event_type: string;
   channel: string;
-  recipient_user_id: string;
   subject: string;
-  body: string;
   status: string;
   attempts: number;
   last_error: string | null;
   created_at: string;
-  sent_at: string | null;
 };
 
 const FIELD =
-  "h-10 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-sm font-semibold text-foreground shadow-sm transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "h-10 w-full min-w-0 rounded-xl border border-border bg-muted px-3 text-sm text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const PRIMARY_BUTTON =
-  "inline-flex h-10 w-fit items-center gap-2 rounded-xl bg-primary px-4 text-sm font-extrabold text-primary-foreground shadow-sm transition-transform hover:-translate-y-px disabled:opacity-60";
+  "inline-flex h-10 w-fit items-center gap-2 rounded-full bg-foreground px-4 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-60";
 
 const STATUS_TONE: Record<string, StatTone> = {
   pending: "warn",
@@ -44,18 +42,29 @@ function formatTimestamp(value: string) {
 export function NotificationOutbox({
   rows,
   canReplay,
+  status = "all",
 }: {
   rows: Row[];
   canReplay: boolean;
+  /** Status the server filtered by ("all" for every status). */
+  status?: string;
 }) {
+  const router = useRouter();
+  const pathname = usePathname();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const [statusFilter, setStatusFilter] = useState("all");
-  const filteredRows =
-    statusFilter === "all"
-      ? rows
-      : rows.filter((row) => row.status === statusFilter);
+  const [loading, startLoading] = useTransition();
+
+  function changeStatus(value: string) {
+    setSelected(new Set());
+    startLoading(() => {
+      router.replace(
+        value === "all" ? pathname : `${pathname}?status=${value}`,
+        { scroll: false }
+      );
+    });
+  }
 
   function toggle(id: string) {
     const next = new Set(selected);
@@ -71,6 +80,7 @@ export function NotificationOutbox({
       if ("error" in result) setNotice(result.error ?? null);
       else setNotice(`Replayed ${result.replayed} notification(s).`);
       setSelected(new Set());
+      router.refresh();
     });
   }
 
@@ -79,18 +89,19 @@ export function NotificationOutbox({
       {notice && (
         <p
           role="status"
-          className="hf-swap flex items-center gap-2 rounded-2xl border border-primary/30 bg-secondary/60 p-3 text-sm font-bold"
+          className="flex items-center gap-2 rounded-2xl border border-border bg-muted p-3 text-sm"
         >
           <CheckCircle2 className="h-4 w-4 text-primary" aria-hidden />
           {notice}
         </p>
       )}
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <label className="grid w-full max-w-xs gap-1.5 text-sm font-bold">
+        <label className="grid w-full max-w-xs gap-1.5 text-sm font-medium">
           Filter by status
           <select
-            value={statusFilter}
-            onChange={(event) => setStatusFilter(event.target.value)}
+            value={status}
+            onChange={(event) => changeStatus(event.target.value)}
+            aria-busy={loading}
             className={FIELD}
           >
             <option value="all">All</option>
@@ -114,31 +125,31 @@ export function NotificationOutbox({
           </button>
         )}
       </div>
-      {rows.length === 0 ? (
+      {rows.length === 0 && status === "all" ? (
         <EmptyState
           icon={Inbox}
           title="No notifications yet"
           body="Emails and alerts queued by ticket events will show up here."
         />
-      ) : filteredRows.length === 0 ? (
+      ) : rows.length === 0 ? (
         <EmptyState
           icon={Bell}
           title="Nothing with this status"
           body="Pick another status to see more notifications."
         />
       ) : (
-        <ul className="grid gap-3">
-          {filteredRows.map((row) => (
+        <ul className={`grid gap-3 ${loading ? "opacity-60" : ""}`}>
+          {rows.map((row) => (
             <li
               key={row.id}
-              className="hf-adm-row flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-border bg-card/60 p-4 transition-colors hover:border-primary/40"
+              className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-border bg-card p-4"
             >
               <div className="flex min-w-0 items-start gap-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-secondary-foreground">
                   <Mail className="h-4 w-4" aria-hidden />
                 </span>
                 <div className="grid min-w-0 gap-1 text-sm">
-                  <div className="flex flex-wrap items-center gap-2 font-bold">
+                  <div className="flex flex-wrap items-center gap-2 font-semibold">
                     <span>{row.event_type}</span>
                     <span className="text-muted-foreground">
                       · {row.channel}
@@ -150,11 +161,9 @@ export function NotificationOutbox({
                       {row.status}
                     </StatusPill>
                   </div>
-                  <p className="max-w-xl truncate font-semibold">
-                    {row.subject}
-                  </p>
+                  <p className="max-w-xl truncate">{row.subject}</p>
                   {row.last_error && (
-                    <p className="text-xs font-semibold text-status-danger">
+                    <p className="break-words text-xs text-status-danger">
                       {row.last_error}
                     </p>
                   )}
@@ -175,6 +184,11 @@ export function NotificationOutbox({
             </li>
           ))}
         </ul>
+      )}
+      {rows.length >= 50 && (
+        <p className="text-xs text-muted-foreground">
+          Showing the latest 50. Pick a status to narrow the list.
+        </p>
       )}
     </div>
   );

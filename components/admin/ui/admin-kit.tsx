@@ -50,82 +50,55 @@ export function AdminPage({
   );
 }
 
-/** Gradient header with floating sparkles and an animated icon medallion. */
+/**
+ * Page heading in the help site's style: plain title and description on the
+ * page, with any small facts (chips) and actions underneath. `icon` and
+ * `tone` are kept so existing pages don't need to change; the help site
+ * shows no icon or colour in its page headings.
+ */
 export function AdminHero({
   eyebrow,
   title,
   description,
-  icon: Icon,
-  tone = "aurora",
   actions,
   children,
 }: {
   eyebrow?: ReactNode;
   title: string;
   description?: ReactNode;
-  icon: LucideIcon;
+  icon?: LucideIcon;
   tone?: HeroTone;
   actions?: ReactNode;
   children?: ReactNode;
 }) {
   return (
-    <section
-      className={`hf-adm-hero hf-adm-hero--${tone} hf-rise relative overflow-hidden rounded-[28px] px-5 py-6 shadow-[0_24px_50px_-28px_var(--primary)] sm:px-7`}
-    >
-      <span
-        aria-hidden
-        className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-[radial-gradient(closest-side,rgb(255_255_255/0.28),transparent)]"
-      />
-      <span
-        aria-hidden
-        className="pointer-events-none absolute -bottom-32 left-[38%] h-72 w-72 rounded-full bg-[radial-gradient(closest-side,rgb(255_255_255/0.18),transparent)]"
-      />
-      {Array.from({ length: 9 }, (_, i) => (
-        <span
-          key={i}
-          aria-hidden
-          className="hf-adm-spark"
-          style={{
-            left: `${5 + i * 10.5}%`,
-            width: 4 + (i % 3) * 2,
-            height: 4 + (i % 3) * 2,
-            animationDuration: `${4 + (i % 4)}s`,
-            animationDelay: `${i * 0.55}s`,
-          }}
-        />
-      ))}
-      <div className="relative flex flex-wrap items-center justify-between gap-5">
-        <div className="flex min-w-0 items-center gap-4">
-          <span
-            aria-hidden
-            className="relative hidden h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/30 backdrop-blur sm:flex"
-          >
-            <Icon className="h-7 w-7" />
-          </span>
-          <div className="min-w-0">
-            {eyebrow && (
-              <p className="text-sm font-bold text-white/80">{eyebrow}</p>
-            )}
-            <h1 className="mt-0.5 text-3xl font-extrabold tracking-tight sm:text-[34px]">
-              {title}
-            </h1>
-            {description && (
-              <p className="mt-1.5 max-w-2xl text-[15px] font-semibold text-white/90">
-                {description}
-              </p>
-            )}
-          </div>
+    <header className="hf-rise pb-1 pt-2">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          {eyebrow && (
+            <p className="text-[13px] font-medium text-muted-foreground">
+              {eyebrow}
+            </p>
+          )}
+          <h1 className="mt-1 text-[28px] font-semibold leading-tight tracking-[-0.01em] sm:text-[32px]">
+            {title}
+          </h1>
+          {description && (
+            <p className="mt-2 max-w-2xl text-[15px] text-muted-foreground">
+              {description}
+            </p>
+          )}
         </div>
         {actions && (
           <div className="flex flex-wrap items-center gap-2">{actions}</div>
         )}
       </div>
-      {children && <div className="relative mt-5">{children}</div>}
-    </section>
+      {children && <div className="mt-4">{children}</div>}
+    </header>
   );
 }
 
-/** Translucent pill for small facts inside a hero. */
+/** Small grey pill for a fact under a page heading. */
 export function HeroChip({
   label,
   value,
@@ -136,24 +109,22 @@ export function HeroChip({
   pulse?: boolean;
 }) {
   return (
-    <span className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/15 px-3 py-1.5 text-xs font-bold text-white backdrop-blur">
+    <span className="inline-flex items-center gap-2 rounded-full border border-border bg-muted px-3 py-1 text-[13px]">
       {pulse && (
-        <span className="relative h-2 w-2" aria-hidden>
-          <span className="hf-ping absolute inset-0 rounded-full bg-[#5ee0a8]" />
-          <span className="absolute inset-0 rounded-full bg-[#5ee0a8]" />
-        </span>
+        <span className="h-2 w-2 rounded-full bg-status-success" aria-hidden />
       )}
-      <span className="text-white/80">{label}</span>
-      <span className="font-extrabold">{value}</span>
+      <span className="text-muted-foreground">{label}</span>
+      <span className="font-semibold tabular-nums">{value}</span>
     </span>
   );
 }
 
-/** Class for buttons/links placed on a hero. */
+/** Outline pill button, like the help site's secondary buttons. */
 export const heroButton =
-  "inline-flex h-10 items-center gap-2 rounded-xl border border-white/35 bg-white/15 px-3.5 text-sm font-extrabold text-white backdrop-blur transition-colors hover:bg-white/25 disabled:opacity-70";
+  "inline-flex h-9 items-center gap-2 rounded-full border border-border bg-background px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-60";
+/** Solid black pill button, like the help site's main buttons. */
 export const heroButtonSolid =
-  "inline-flex h-10 items-center gap-2 rounded-xl bg-white px-3.5 text-sm font-extrabold text-[#3b2a8f] shadow-sm transition-transform hover:-translate-y-px disabled:opacity-60";
+  "inline-flex h-9 items-center gap-2 rounded-full bg-foreground px-3.5 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-60";
 
 export function StatGrid({
   children,
@@ -178,7 +149,6 @@ export function StatTile({
   icon: Icon,
   tone = "primary",
   hint,
-  index = 0,
   progress,
   decimals,
   suffix,
@@ -194,12 +164,9 @@ export function StatTile({
   suffix?: string;
 }) {
   return (
-    <div
-      className="glass hf-adm-card hf-rise flex flex-col gap-1.5 p-4"
-      style={{ animationDelay: `${index * 0.05}s` }}
-    >
+    <div className="flex flex-col gap-1.5 rounded-2xl border border-border bg-card p-4">
       <span className="flex items-center justify-between gap-2">
-        <span className="text-[13px] font-bold text-muted-foreground">
+        <span className="text-[13px] font-medium text-muted-foreground">
           {label}
         </span>
         <span
@@ -208,7 +175,7 @@ export function StatTile({
           <Icon className="h-4 w-4" aria-hidden />
         </span>
       </span>
-      <span className="text-[28px] font-extrabold leading-tight tracking-tight tabular-nums">
+      <span className="text-[28px] font-semibold leading-tight tabular-nums">
         {typeof value === "number" ? (
           <CountUp value={value} decimals={decimals} suffix={suffix} />
         ) : (
@@ -218,19 +185,14 @@ export function StatTile({
       {progress !== undefined && (
         <span className="block h-1.5 overflow-hidden rounded-full bg-muted">
           <span
-            className={`hf-adm-grow block h-full rounded-full ${BAR_TONE[tone]}`}
+            className={`block h-full rounded-full ${BAR_TONE[tone]}`}
             style={{
               width: `${Math.round(Math.min(1, Math.max(0, progress)) * 100)}%`,
-              animationDelay: `${0.3 + index * 0.05}s`,
             }}
           />
         </span>
       )}
-      {hint && (
-        <span className="text-xs font-semibold text-muted-foreground">
-          {hint}
-        </span>
-      )}
+      {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
     </div>
   );
 }
@@ -242,7 +204,6 @@ export function Panel({
   icon: Icon,
   actions,
   children,
-  delay = 0,
   id,
   className = "",
   flush = false,
@@ -262,8 +223,7 @@ export function Panel({
     <section
       id={id}
       aria-labelledby={headingId}
-      className={`glass hf-rise scroll-mt-24 overflow-hidden ${className}`}
-      style={{ animationDelay: `${delay}s` }}
+      className={`scroll-mt-24 overflow-hidden rounded-2xl border border-border bg-card ${className}`}
     >
       <div
         className={`flex flex-wrap items-start justify-between gap-3 px-5 pt-5 sm:px-6 ${
@@ -277,7 +237,7 @@ export function Panel({
             </span>
           )}
           <div className="min-w-0">
-            <h2 id={headingId} className="text-lg font-extrabold">
+            <h2 id={headingId} className="text-lg font-semibold">
               {title}
             </h2>
             {description && (
@@ -309,7 +269,7 @@ export function EmptyState({
       <span className="relative flex h-14 w-14 items-center justify-center rounded-2xl bg-secondary text-secondary-foreground">
         <Icon className="h-6 w-6" aria-hidden />
       </span>
-      <p className="mt-1 font-extrabold">{title}</p>
+      <p className="mt-1 font-semibold">{title}</p>
       {body && <p className="max-w-md text-sm text-muted-foreground">{body}</p>}
       {action}
     </div>
@@ -331,8 +291,8 @@ export function BarRows({
   const max = Math.max(1, ...items.map((item) => item.count));
   return (
     <ul className="space-y-3">
-      {items.map((item, index) => (
-        <li key={item.key} className="space-y-1.5 text-[13px] font-bold">
+      {items.map((item) => (
+        <li key={item.key} className="space-y-1.5 text-[13px] font-medium">
           <span className="flex justify-between gap-3">
             <span className="truncate">{item.key}</span>
             <span className="text-muted-foreground tabular-nums">
@@ -341,11 +301,8 @@ export function BarRows({
           </span>
           <span className="block h-2 overflow-hidden rounded-full bg-muted">
             <span
-              className={`hf-adm-grow block h-full rounded-full ${BAR_TONE[tone]}`}
-              style={{
-                width: `${(item.count / max) * 100}%`,
-                animationDelay: `${0.2 + index * 0.06}s`,
-              }}
+              className={`block h-full rounded-full ${BAR_TONE[tone]}`}
+              style={{ width: `${(item.count / max) * 100}%` }}
             />
           </span>
         </li>
@@ -374,7 +331,7 @@ export function StatusPill({
   }[tone];
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-extrabold ${STAT_TONE[tone]}`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${STAT_TONE[tone]}`}
     >
       <span className="relative h-1.5 w-1.5" aria-hidden>
         {pulse && (

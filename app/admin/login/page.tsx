@@ -32,14 +32,16 @@ export default async function AdminLoginPage({
         ? "Google or Microsoft sign-in didn't complete. Please try again."
         : undefined;
   return (
-    <section className="flex flex-1 items-center justify-center px-4 py-16">
-      <div className="glass-strong hf-rise w-full max-w-md p-8 shadow-[var(--shadow-md)] sm:p-9">
+    <section className="flex flex-1 flex-col items-center justify-center px-6 py-12">
+      <div className="hf-rise w-full max-w-md rounded-2xl border border-border bg-card p-7 sm:p-9">
         <BrandMark className="mb-5 h-11 w-11" />
-        <h1 className="text-3xl font-extrabold">Admin sign in</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
+        <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.01em] sm:text-[32px]">
+          Admin sign in
+        </h1>
+        <p className="mt-2 text-[15px] text-muted-foreground">
           Use your authorized HelpDesk First account.
         </p>
-        <div className="mt-8">
+        <div className="mt-6">
           <AdminLoginForm
             next={next}
             googleSsoEnabled={isGoogleSsoEnabled()}

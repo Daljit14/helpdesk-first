@@ -163,6 +163,42 @@ export async function listGuideRevisions(
   }));
 }
 
+/**
+ * Revisions for many guides in one query (instead of one query per guide),
+ * grouped by guide id. Guides with no revisions get no entry.
+ */
+export async function listRevisionsForGuides(
+  guideIds: string[],
+  orgId: string | null
+): Promise<Record<string, GuideRevision[]>> {
+  if (!isGovernanceEnabled() || guideIds.length === 0) return {};
+  let query = createAdminClient()
+    .from("knowledge_guide_revisions")
+    .select(
+      "id, guide_id, from_status, to_status, version, note, prior_snapshot, created_at"
+    )
+    .in("guide_id", guideIds)
+    .order("created_at", { ascending: false });
+  query = orgId
+    ? query.or(`organization_id.is.null,organization_id.eq.${orgId}`)
+    : query.is("organization_id", null);
+  const { data, error } = await query;
+  if (error) throw error;
+  const grouped: Record<string, GuideRevision[]> = {};
+  for (const row of (data ?? []) as (RevisionRow & { guide_id: string })[]) {
+    (grouped[row.guide_id] ??= []).push({
+      id: row.id,
+      fromStatus: row.from_status,
+      toStatus: row.to_status,
+      version: row.version,
+      note: row.note,
+      reviewer: row.prior_snapshot?.reviewer ?? null,
+      createdAt: row.created_at,
+    });
+  }
+  return grouped;
+}
+
 const transitions: Record<GuideStatus, GuideStatus[]> = {
   draft: ["in_review"],
   in_review: ["approved", "draft"],

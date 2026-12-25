@@ -51,14 +51,14 @@ export async function OperationsView({
     QUEUES.has(params.queue as NonNullable<AdminFilters["queue"]>)
       ? (params.queue as AdminFilters["queue"])
       : undefined;
-  const snapshot = await getOperationsData(session, {
-    ...defaultAdminFilters(),
-    ...(queue ? { queue } : {}),
-    showExcluded: session.role === "org_admin" && params.showExcluded === "1",
-  });
-  const organizationPolicy = await getOrganizationPolicy(
-    session.organizationId
-  );
+  const [snapshot, organizationPolicy] = await Promise.all([
+    getOperationsData(session, {
+      ...defaultAdminFilters(),
+      ...(queue ? { queue } : {}),
+      showExcluded: session.role === "org_admin" && params.showExcluded === "1",
+    }),
+    getOrganizationPolicy(session.organizationId),
+  ]);
   return (
     <AdminDashboard
       // Remount when the sidebar switches queue so state starts fresh.

@@ -4,19 +4,72 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getAdminSession } from "@/lib/admin/auth";
 import { replayDead } from "@/lib/notifications/dispatch";
 
-export async function getNotificationOutbox(organizationId: string) {
+const OUTBOX_STATUSES = [
+  "pending",
+  "sending",
+  "sent",
+  "failed",
+  "dead",
+  "skipped",
+] as const;
+
+/** Rows shown at once on the notifications page. */
+const OUTBOX_PAGE_SIZE = 50;
+
+/**
+ * Latest notifications for the outbox list, optionally for one status.
+ * Only the fields the list shows are loaded (no message bodies).
+ */
+export async function getNotificationOutbox(
+  organizationId: string,
+  status?: string
+) {
   const session = await getAdminSession();
   if (!session || session.organizationId !== organizationId) return null;
   const admin = createAdminClient();
-  const { data } = await admin
+  let query = admin
     .from("notification_outbox")
     .select(
-      "id,event_type,channel,recipient_user_id,subject,body,status,attempts,last_error,created_at,sent_at"
+      "id,event_type,channel,subject,status,attempts,last_error,created_at"
     )
-    .eq("organization_id", organizationId)
+    .eq("organization_id", organizationId);
+  if (status && (OUTBOX_STATUSES as readonly string[]).includes(status))
+    query = query.eq("status", status);
+  const { data } = await query
     .order("created_at", { ascending: false })
-    .limit(200);
+    .limit(OUTBOX_PAGE_SIZE);
   return data ?? [];
+}
+
+/** True totals for the whole outbox, counted in the database. */
+export async function getNotificationCounts(organizationId: string) {
+  const session = await getAdminSession();
+  if (!session || session.organizationId !== organizationId) return null;
+  const admin = createAdminClient();
+  const count = async (
+    filter?: (query: ReturnType<typeof base>) => ReturnType<typeof base>
+  ) => {
+    const query = base();
+    const { count: total } = await (filter ? filter(query) : query);
+    return total ?? 0;
+  };
+  function base() {
+    return admin
+      .from("notification_outbox")
+      .select("id", { count: "exact", head: true })
+      .eq("organization_id", organizationId);
+  }
+  const [total, pending, sent, failed, dead, skipped, slaAlerts] =
+    await Promise.all([
+      count(),
+      count((q) => q.in("status", ["pending", "sending"])),
+      count((q) => q.eq("status", "sent")),
+      count((q) => q.in("status", ["failed", "dead"])),
+      count((q) => q.eq("status", "dead")),
+      count((q) => q.eq("status", "skipped")),
+      count((q) => q.like("event_type", "sla.%")),
+    ]);
+  return { total, pending, sent, failed, dead, skipped, slaAlerts };
 }
 
 export async function replayNotifications(ids: string[]) {

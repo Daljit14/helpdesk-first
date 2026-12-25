@@ -376,35 +376,39 @@ export async function getOperationsData(
   filters: AdminFilters
 ): Promise<OperationsData> {
   const admin = createAdminClient();
-  const excluded =
-    filters.showExcluded && session.role === "org_admin"
-      ? new Set<string>()
-      : await getExcludedRecordIds(admin, session.organizationId, "tickets");
-  const { data: metricData, error: metricError } = await admin.rpc(
-    "admin_operations_metrics",
-    { org: session.organizationId }
-  );
-  if (metricError) console.error("admin metrics query failed", metricError);
   const resolutionEnabled = isResolutionTrackingEnabled();
   const workflowEnabled =
     process.env.HELP_DESK_TICKET_WORKFLOW_ENABLED === "true";
-  const { data: resolutionData, error: resolutionError } = resolutionEnabled
-    ? await admin.rpc("admin_resolution_metrics", {
-        org: session.organizationId,
-      })
-    : { data: null, error: null };
+  // These lookups don't depend on each other, so run them side by side
+  // instead of one after another (each one is a trip to the database).
+  const [
+    excluded,
+    { data: metricData, error: metricError },
+    { data: resolutionData, error: resolutionError },
+    { data: workflowData, error: workflowError },
+    { data: organization },
+  ] = await Promise.all([
+    filters.showExcluded && session.role === "org_admin"
+      ? Promise.resolve(new Set<string>())
+      : getExcludedRecordIds(admin, session.organizationId, "tickets"),
+    admin.rpc("admin_operations_metrics", { org: session.organizationId }),
+    resolutionEnabled
+      ? admin.rpc("admin_resolution_metrics", { org: session.organizationId })
+      : Promise.resolve({ data: null, error: null }),
+    workflowEnabled
+      ? admin.rpc("admin_workflow_metrics", { org: session.organizationId })
+      : Promise.resolve({ data: null, error: null }),
+    admin
+      .from("organizations")
+      .select("name")
+      .eq("id", session.organizationId)
+      .maybeSingle(),
+  ]);
+  if (metricError) console.error("admin metrics query failed", metricError);
   if (resolutionError)
     console.error("admin resolution metrics query failed", resolutionError);
-  const { data: workflowData, error: workflowError } = workflowEnabled
-    ? await admin.rpc("admin_workflow_metrics", { org: session.organizationId })
-    : { data: null, error: null };
   if (workflowError)
     console.error("admin workflow metrics query failed", workflowError);
-  const { data: organization } = await admin
-    .from("organizations")
-    .select("name")
-    .eq("id", session.organizationId)
-    .maybeSingle();
 
   const query = (workflowEnabled
     ? admin

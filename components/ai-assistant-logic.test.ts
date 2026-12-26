@@ -60,6 +60,34 @@ describe("useAssistantIntake", () => {
     });
   });
 
+  test("does not send answers from an earlier problem with a new one", async () => {
+    mockClarification();
+    const { result } = renderHook(() =>
+      useAssistantIntake({ initialProblem: "wifi keeps dropping" })
+    );
+    act(() => {
+      result.current.handleSubmitAnswer("where-happens", "at home");
+    });
+    await waitFor(() => expect(result.current.previousAnswers).toHaveLength(1));
+
+    act(() => {
+      result.current.handleStart("printer says offline");
+    });
+    await waitFor(() => expect(result.current.previousAnswers).toEqual([]));
+    act(() => {
+      result.current.handleSubmitAnswer("when-started", "today");
+    });
+
+    const lastIntake = vi
+      .mocked(fetch)
+      .mock.calls.filter(([input]) => String(input).includes("/api/ai/intake"))
+      .at(-1);
+    expect(JSON.parse(String(lastIntake?.[1]?.body))).toMatchObject({
+      message: "printer says offline",
+      previousAnswers: [{ questionId: "when-started", answer: "today" }],
+    });
+  });
+
   test("escalates locally instead of fetching a fourth answer", async () => {
     mockClarification();
     const { result } = renderHook(() =>

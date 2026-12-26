@@ -199,6 +199,9 @@ export function useAssistantIntake({
     (nextProblem: string) => {
       if (!nextProblem.trim()) return;
       setProblem(nextProblem.trim());
+      // Answers belong to one problem; never carry them into the next.
+      setPreviousAnswers([]);
+      setDiagnosticAnswer("");
       setStarted(true);
       void submitIntake(nextProblem.trim(), platform, [], true);
     },

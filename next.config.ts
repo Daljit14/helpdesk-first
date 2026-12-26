@@ -1,49 +1,11 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs";
+import { securityHeaders } from "./lib/security/headers";
 
 const nextConfig: NextConfig = {
   distDir: process.env.HELP_DESK_NEXT_DIST_DIR || ".next",
   async headers() {
-    return [
-      {
-        source: "/(.*)",
-        headers: [
-          {
-            key: "Strict-Transport-Security",
-            value: "max-age=63072000; includeSubDomains; preload",
-          },
-          { key: "X-Content-Type-Options", value: "nosniff" },
-          {
-            key: "Referrer-Policy",
-            value: "strict-origin-when-cross-origin",
-          },
-          {
-            key: "Permissions-Policy",
-            // The Toolkit's camera / microphone / display tests run on this origin,
-            // so allow them for same-origin documents only (still denied to any
-            // embedded third-party frame). `()` here silently breaks them.
-            value:
-              "camera=(self), microphone=(self), geolocation=(self), fullscreen=(self)",
-          },
-          { key: "X-Frame-Options", value: "DENY" },
-          {
-            key: "Content-Security-Policy",
-            value: [
-              "default-src 'self'",
-              `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV !== "production" ? " 'unsafe-eval'" : ""} https://challenges.cloudflare.com`,
-              "style-src 'self' 'unsafe-inline'",
-              "img-src 'self' data: blob: https:",
-              "font-src 'self' data:",
-              "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.sentry.io https://challenges.cloudflare.com https://www.cloudflare.com https://cloudflare-dns.com https://dns.google https://api.pwnedpasswords.com",
-              "frame-src https://challenges.cloudflare.com",
-              "frame-ancestors 'none'",
-              "base-uri 'self'",
-              "form-action 'self'",
-            ].join("; "),
-          },
-        ],
-      },
-    ];
+    return [{ source: "/(.*)", headers: securityHeaders() }];
   },
 };
 

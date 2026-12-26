@@ -4,7 +4,7 @@ import { isSupabaseConfigured } from "./config";
 
 export async function updateSession(request: NextRequest) {
   if (!isSupabaseConfigured()) {
-    return NextResponse.next();
+    return NextResponse.next({ request: { headers: request.headers } });
   }
 
   const response = NextResponse.next({

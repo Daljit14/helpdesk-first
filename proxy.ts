@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getIssueBySlug } from "@/lib/search";
 import { parseIssueRoutePath } from "@/lib/issue-route";
+import { isCspNonceReportEnabled, nonceCsp } from "@/lib/security/headers";
 import { updateSession } from "@/lib/supabase/proxy";
 
 export async function proxy(request: NextRequest) {
@@ -10,7 +11,21 @@ export async function proxy(request: NextRequest) {
       status: 404,
     });
   }
-  return updateSession(request);
+  if (
+    !isCspNonceReportEnabled() ||
+    request.nextUrl.pathname.startsWith("/api/")
+  )
+    return updateSession(request);
+
+  const nonce = btoa(crypto.randomUUID());
+  const policy = nonceCsp(nonce);
+  // Next.js reads the nonce from this request header and puts it on its own
+  // scripts; the root layout reads x-nonce for the theme script.
+  request.headers.set("Content-Security-Policy-Report-Only", policy);
+  request.headers.set("x-nonce", nonce);
+  const response = await updateSession(request);
+  response.headers.set("Content-Security-Policy-Report-Only", policy);
+  return response;
 }
 
 export const config = {

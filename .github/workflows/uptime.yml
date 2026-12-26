@@ -1,0 +1,32 @@
+name: Uptime
+
+on:
+  schedule:
+    # Every 2 hours: private repositories have a monthly limit on free minutes.
+    - cron: "13 */2 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    name: Live site responds
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SITE: https://helpdesk-first.vercel.app
+    steps:
+      - name: Check pages
+        run: |
+          failed=0
+          for path in / /assistant /api/health; do
+            if curl --fail --silent --show-error --output /dev/null \
+              --max-time 20 --retry 3 --retry-delay 15 --retry-all-errors \
+              "$SITE$path"; then
+              echo "OK   $path"
+            else
+              echo "::error::$SITE$path is not responding"
+              failed=1
+            fi
+          done
+          exit $failed

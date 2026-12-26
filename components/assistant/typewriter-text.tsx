@@ -17,7 +17,9 @@ function prefersReducedMotion() {
  *
  * Accessibility: screen readers get the full text once (sr-only), while the
  * animated copy is aria-hidden, so the live region is not spammed with every
- * character. Reduced-motion users see the full text immediately.
+ * character. Reduced-motion users see the full text immediately. When typing
+ * ends the same text node becomes the visible one and the copy is removed, so
+ * the reply is on the page once and is not announced again.
  */
 export function TypewriterText({
   text,
@@ -63,13 +65,13 @@ export function TypewriterText({
 
   return (
     <span className={cn("whitespace-pre-wrap", className)}>
-      <span className="sr-only">{text}</span>
-      <span aria-hidden>
-        {text.slice(0, count)}
-        {typing && (
+      <span className={typing ? "sr-only" : undefined}>{text}</span>
+      {typing && (
+        <span aria-hidden>
+          {text.slice(0, count)}
           <span className="hf-caret ml-0.5 inline-block h-[1.05em] w-[2px] translate-y-[3px] rounded bg-primary" />
-        )}
-      </span>
+        </span>
+      )}
     </span>
   );
 }

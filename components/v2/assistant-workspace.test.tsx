@@ -526,6 +526,35 @@ describe("AssistantWorkspace", () => {
     ).toBeTruthy();
   });
 
+  it("asks the same question again for a second problem", async () => {
+    mocks.problem = "";
+    mocks.currentOutput = null;
+    const view = render(<AssistantWorkspace />);
+    const ask = async (problem: string) => {
+      mocks.currentOutput = null;
+      mocks.problem = problem;
+      view.rerender(<AssistantWorkspace />);
+      fireEvent.click(screen.getByRole("button", { name: /send/i }));
+      mocks.currentOutput = {
+        decision: "clarify",
+        matchedIssueSlug: undefined,
+        explanation: undefined,
+        diagnosticQuestionIds: ["which-platform"],
+      };
+      view.rerender(<AssistantWorkspace />);
+      await act(async () => {});
+    };
+    const asked = () =>
+      [...view.container.querySelectorAll('[data-msg="assistant"]')].filter(
+        (node) => node.textContent?.includes(platformQuestionText)
+      );
+
+    await ask("My Wi-Fi keeps dropping");
+    expect(asked()).toHaveLength(1);
+    await ask("My printer says offline");
+    expect(asked()).toHaveLength(2);
+  });
+
   it("does not append another clarification after an answer fails", async () => {
     mocks.currentOutput = {
       decision: "clarify",

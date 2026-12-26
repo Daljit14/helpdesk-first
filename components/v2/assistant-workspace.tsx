@@ -157,6 +157,9 @@ export function AssistantWorkspace({
     initialTranscript(initialProblem)
   );
   const noticeIdSequence = useRef(0);
+  // Which problem in this chat a question belongs to, so the same question
+  // can be asked again for a later problem.
+  const [problemNumber, setProblemNumber] = useState(0);
 
   const chatRootRef = useRef<HTMLDivElement>(null);
 
@@ -479,6 +482,7 @@ export function AssistantWorkspace({
     outcomesDirty.current = true;
     setOutcomes({});
     setOutcomeScope(text);
+    setProblemNumber((current) => current + 1);
     focusComposerAfterLoad.current = true;
     intake.handleStart(text);
   };
@@ -554,7 +558,7 @@ export function AssistantWorkspace({
   const output = lastTurnIsNotice ? null : intake.currentOutput;
   const questionKey =
     output?.decision === "clarify"
-      ? `q-${output.diagnosticQuestionIds?.[0] ?? "more"}-${intake.previousAnswers.length}`
+      ? `q-${problemNumber}-${output.diagnosticQuestionIds?.[0] ?? "more"}-${intake.previousAnswers.length}`
       : null;
 
   // Add each new clarifying question to the transcript exactly once.

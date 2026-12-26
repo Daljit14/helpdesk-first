@@ -107,6 +107,7 @@ function handoffReasonLabel(
     no_approved_guide: "No approved self-service guide matched",
     repeated_failure: "The suggested steps did not fix it",
     user_requested_human: "You asked for a person",
+    ai_time_limit: "This is taking too long, so a person will take over",
     too_many_questions: "More detail is needed from a person",
     insufficient_diagnostics: "More detail is needed from a person",
   };

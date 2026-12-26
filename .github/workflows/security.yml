@@ -34,6 +34,8 @@ jobs:
 
   codeql:
     name: CodeQL
+    # Code scanning needs a paid GitHub plan on private repositories.
+    if: github.event_name != 'schedule' && !github.event.repository.private
     runs-on: ubuntu-latest
     permissions:
       contents: read

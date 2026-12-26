@@ -1,0 +1,57 @@
+name: Database backup
+
+on:
+  schedule:
+    - cron: "41 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: database-backup
+
+jobs:
+  backup:
+    name: Encrypted daily backup
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Check setup
+        id: setup
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$DATABASE_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::warning::Backups are not set up. See SETUP-NOTES-R6.md."
+            exit 0
+          fi
+          # Anyone signed in to GitHub can download a public repo's artifacts.
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" != "true" ]; then
+            echo "::error::Refusing to store a backup in a public repository."
+            exit 1
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout
+        if: steps.setup.outputs.ready == 'true'
+        uses: actions/checkout@v7
+
+      - name: Back up, encrypt and verify
+        if: steps.setup.outputs.ready == 'true'
+        env:
+          PG_DUMP: docker run --rm --network host postgres:17 pg_dump
+          PG_RESTORE: docker run --rm -i postgres:17 pg_restore
+        run: scripts/backup-database.sh "$RUNNER_TEMP/helpdesk-first.dump.gpg"
+
+      - name: Store
+        if: steps.setup.outputs.ready == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: database-backup
+          path: ${{ runner.temp }}/helpdesk-first.dump.gpg
+          retention-days: 30
+          if-no-files-found: error

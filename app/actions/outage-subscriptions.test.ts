@@ -88,6 +88,12 @@ beforeEach(() => {
   });
 });
 
+// The limiter is made once at import; Vitest clears recorded calls before
+// each test, so keep its arguments now.
+const limiterConfig: unknown[] = [
+  ...(mocks.createRateLimiter.mock.calls[0] ?? []),
+];
+
 describe("subscribeToOutage", () => {
   const input = {
     sessionId,
@@ -143,10 +149,10 @@ describe("subscribeToOutage", () => {
 
     await expect(subscribeToOutage(input)).resolves.toEqual({ ok: true });
 
-    expect(mocks.createRateLimiter).toHaveBeenCalledWith(
+    expect(limiterConfig).toEqual([
       { windowMs: 60_000, maxRequests: 10 },
-      "outage-subscriptions"
-    );
+      "outage-subscriptions",
+    ]);
     expect(admin.from).toHaveBeenCalledWith("agent_sessions");
     expect(admin.select).toHaveBeenCalledWith(
       "id,organization_id,requester_id"

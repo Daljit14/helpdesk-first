@@ -60,7 +60,7 @@ describe("HomeChat", () => {
       })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: /Printer Offline, jams/ })
+      screen.getByRole("link", { name: /Printer\s*Offline, jams/ })
     ).toHaveAttribute("href", "/browse?category=printer");
     expect(screen.getByRole("link", { name: /iOS/ })).toHaveAttribute(
       "href",

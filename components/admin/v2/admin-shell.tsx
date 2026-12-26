@@ -8,6 +8,7 @@ import {
   Building2,
   Database,
   House,
+  ListChecks,
   LogOut,
   Menu,
   OctagonX,
@@ -55,6 +56,7 @@ const icons = {
   sparkles: Sparkles,
   match: UserCheck,
   stop: OctagonX,
+  checklist: ListChecks,
 } as const;
 
 type StatusState = "ok" | "degraded" | "down" | "unknown";

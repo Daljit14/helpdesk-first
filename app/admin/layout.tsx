@@ -118,6 +118,14 @@ function LegacyAdminLayout({
                   {session.role === "org_admin" && (
                     <Link
                       className="rounded-full px-3 py-2 hover:bg-muted"
+                      href="/admin/setup"
+                    >
+                      Setup
+                    </Link>
+                  )}
+                  {session.role === "org_admin" && (
+                    <Link
+                      className="rounded-full px-3 py-2 hover:bg-muted"
                       href="/admin/connectors"
                     >
                       Connectors

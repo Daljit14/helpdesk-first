@@ -208,6 +208,15 @@ export function buildDepartments(
       keywords: ["notifications", "email", "sla", "outbox"],
     },
     orgAdmin && {
+      id: "setup",
+      label: "Setup",
+      href: "/admin/setup",
+      icon: "checklist",
+      available: true,
+      group: "Configure",
+      keywords: ["setup", "start", "connect", "onboarding", "checklist"],
+    },
+    orgAdmin && {
       id: "integrations",
       label: "Integrations",
       href: "/admin/connectors",

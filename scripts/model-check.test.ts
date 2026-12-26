@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { AnthropicAiProvider, buildCatalog } from "@/lib/ai/anthropic-provider";
-import { EVAL_CASES, runEval } from "@/lib/ai/eval/eval";
+import { runEval } from "@/lib/ai/eval/eval";
 import { costMicros } from "@/lib/ai/pricing";
 import { generateChatReply } from "@/lib/assistant/chat";
 

@@ -38,7 +38,7 @@ jobs:
 
       - name: Checkout
         if: steps.setup.outputs.ready == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Back up, encrypt and verify
         if: steps.setup.outputs.ready == 'true'
@@ -49,7 +49,7 @@ jobs:
 
       - name: Store
         if: steps.setup.outputs.ready == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: database-backup
           path: ${{ runner.temp }}/helpdesk-first.dump.gpg

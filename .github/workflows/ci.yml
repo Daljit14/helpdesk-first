@@ -104,7 +104,7 @@ jobs:
 
       - name: Upload requester-agent Playwright report
         if: failure() && env.E2E_ORG_ID != ''
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: requester-agent-playwright-report
           path: playwright-report/

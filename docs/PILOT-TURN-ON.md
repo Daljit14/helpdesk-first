@@ -9,7 +9,7 @@ don't skip a failed check.
 - [ ] Backups: the "Database backup" job ends with "Backup verified" (`SETUP-NOTES-R6.md`)
 - [ ] One restore drill done and logged (`docs/DR-RUNBOOK.md`)
 - [ ] GitHub repo is private
-- [ ] A stop button for the AI agent exists in the admin console (not built yet)
+- [ ] The stop button works: Admin → **Stop AI** (`SETUP-NOTES-STOP-AI.md`), and at least one person is a platform admin
 - [ ] On-call person named; error tracking and a fast uptime check are on (`SETUP-NOTES-R8.md`)
 - [ ] Legal pages reviewed by a lawyer
 - [ ] Pilot organization chosen, its people told that AI is used, and one staff member ready to take tickets
@@ -77,9 +77,9 @@ Actions with consent come after this, one capability at a time
 
 ## Stop the pilot
 
-1. Fastest: run this in Supabase → SQL Editor. It stops every AI agent action in
-   all organizations within seconds, without a deploy. There is no button for this
-   in the admin console yet.
+1. Fastest: Admin → **Stop AI**. Staff can stop their own organization; a platform
+   admin can stop AI everywhere. If the admin console is down, run this in Supabase →
+   SQL Editor. It stops all AI in all organizations within seconds, without a deploy.
 
    ```sql
    insert into public.ai_kill_switches (scope, reason, set_by)

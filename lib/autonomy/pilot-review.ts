@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { alertSecurityEvent } from "./alerts";
 import { isAutonomousExecutionEnabled } from "./config";
+import { isAutomaticStop } from "@/lib/ai/stop";
 import { setKillSwitch } from "./kill-switches";
 import { writeRunEvent, type ResolutionRun } from "./orchestrator";
 import type { CapabilityDefinition } from "./capabilities/types";
@@ -121,14 +122,24 @@ export async function tripPilotPause(
   trigger: "unsafe_review" | "reopen_within_24h" | "daily_limit" | "breaker",
   run?: Pick<ResolutionRun, "id" | "ticket_id">
 ): Promise<void> {
-  await setKillSwitch(admin, {
-    scope: "organization",
-    scopeId: organizationId,
-    organizationId,
-    enabled: true,
-    reason: `pilot_auto_pause:${trigger}`,
-    setBy: "system",
-  });
+  // A person's stop is already in force: don't turn it into an automatic pause.
+  const current = await admin
+    .from("ai_kill_switches")
+    .select("enabled,reason")
+    .eq("scope", "organization")
+    .eq("scope_id", organizationId)
+    .maybeSingle();
+  const manual =
+    current.data?.enabled === true && !isAutomaticStop(current.data.reason);
+  if (!manual)
+    await setKillSwitch(admin, {
+      scope: "organization",
+      scopeId: organizationId,
+      organizationId,
+      enabled: true,
+      reason: `pilot_auto_pause:${trigger}`,
+      setBy: "system",
+    });
   await alertSecurityEvent(admin, {
     organizationId,
     ticketId: run?.ticket_id ?? "",

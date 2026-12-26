@@ -1,5 +1,6 @@
 import { checkAndConsumeDailyBudget } from "./budget";
 import { getAiModel, getAiProviderKind } from "./config";
+import { modelRequest } from "./model-request";
 import { getProviderTimeoutMs } from "./safety-policy";
 import type { JsonGenerator } from "@/lib/autonomy/planner/model-planner";
 import { z } from "zod";
@@ -30,8 +31,10 @@ export function createAnthropicToolGenerator<T>(
         "anthropic-version": "2023-06-01",
       },
       body: JSON.stringify({
-        model: getAiModel(),
-        max_tokens: 1024,
+        ...modelRequest(getAiModel(), {
+          maxTokens: 1024,
+          forceTool: toolName,
+        }),
         ...(systemPrompt ? { system: systemPrompt } : {}),
         messages: [{ role: "user", content: prompt }],
         tools: [
@@ -41,7 +44,6 @@ export function createAnthropicToolGenerator<T>(
             input_schema: z.toJSONSchema(schema, { io: "input" }),
           },
         ],
-        tool_choice: { type: "tool", name: toolName },
       }),
     });
     if (!response.ok) throw new Error("Anthropic planner request failed");

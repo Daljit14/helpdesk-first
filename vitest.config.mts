@@ -17,7 +17,13 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: ["./tests/setup.ts"],
-    exclude: ["tests/e2e/**", "node_modules/**", ".next/**", "dist/**"],
+    exclude: [
+      "scripts/model-check.test.ts",
+      "tests/e2e/**",
+      "node_modules/**",
+      ".next/**",
+      "dist/**",
+    ],
     include: ["**/*.{test,spec}.{ts,tsx}", "agent/**/*.test.ts"],
   },
 });

@@ -24,6 +24,20 @@ describe("model pricing", () => {
     ).toBe(145);
   });
 
+  test("charges Haiku 5.5 five times more only above 100K prompt tokens", () => {
+    const usage = {
+      outputTokens: 1000,
+      cacheCreationInputTokens: 0,
+      cacheReadInputTokens: 50_000,
+    };
+    expect(
+      costMicros("claude-haiku-5-5", { ...usage, inputTokens: 50_000 })
+    ).toBe(6000);
+    expect(
+      costMicros("claude-haiku-5-5", { ...usage, inputTokens: 60_000 })
+    ).toBe(35_000);
+  });
+
   test("matches dated model ids by prefix", () => {
     expect(priceForModel("claude-haiku-4-5-20251001")).toEqual({
       price: { input: 1, cacheWrite: 1.25, cacheRead: 0.1, output: 5 },
@@ -35,6 +49,9 @@ describe("model pricing", () => {
     ["claude-sonnet-4-5-20250929", 3, 3.75, 0.3, 15],
     ["claude-sonnet-4-6-20260101", 3, 3.75, 0.3, 15],
     ["claude-sonnet-5", 2, 2.5, 0.2, 10],
+    ["claude-haiku-5-5", 0.1, 0.125, 0.01, 0.5],
+    ["claude-sonnet-5-6", 2, 2.5, 0.1, 10],
+    ["claude-opus-5-6", 4, 5, 0.2, 20],
     ["claude-opus-4-5-20251001", 5, 6.25, 0.5, 25],
     ["claude-opus-4-6-20260101", 5, 6.25, 0.5, 25],
     ["claude-opus-4-7", 5, 6.25, 0.5, 25],

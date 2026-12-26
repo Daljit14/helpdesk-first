@@ -10,6 +10,7 @@ import {
   House,
   LogOut,
   Menu,
+  OctagonX,
   PanelLeft,
   Paperclip,
   Plug,
@@ -53,6 +54,7 @@ const icons = {
   login: LogIn,
   sparkles: Sparkles,
   match: UserCheck,
+  stop: OctagonX,
 } as const;
 
 type StatusState = "ok" | "degraded" | "down" | "unknown";

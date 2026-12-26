@@ -8,6 +8,7 @@ import {
   type AiProvider,
   type DiagnosticQuestion,
 } from "./types";
+import { modelRequest } from "./model-request";
 import { getSafeResponseLimit, validateAndCoerceOutput } from "./safety-policy";
 
 export type CatalogEntry = {
@@ -201,15 +202,16 @@ export class AnthropicAiProvider implements AiProvider {
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          model: this.model,
-          max_tokens: 700,
-          temperature: 0,
+          ...modelRequest(this.model, {
+            maxTokens: 700,
+            temperature: 0,
+            forceTool: "classify_ticket",
+          }),
           system: buildSystemPrompt(
             this.catalog ?? buildCatalog(),
             diagnosticQuestions
           ),
           tools: [CLASSIFY_TOOL],
-          tool_choice: { type: "tool", name: "classify_ticket" },
           messages: [
             {
               role: "user",

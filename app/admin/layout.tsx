@@ -105,6 +105,12 @@ function LegacyAdminLayout({
                   </Link>
                   <Link
                     className="rounded-full px-3 py-2 hover:bg-muted"
+                    href="/admin/ai-control"
+                  >
+                    Stop AI
+                  </Link>
+                  <Link
+                    className="rounded-full px-3 py-2 hover:bg-muted"
                     href="/admin/notifications"
                   >
                     Notifications

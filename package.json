@@ -11,6 +11,7 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "model-check": "vitest run --config vitest.model-check.config.mts",
     "eval:autonomy": "vitest run --config vitest.eval.config.mts scripts/eval-autonomy.test.ts",
     "sql-ledger": "esbuild scripts/sql-ledger.ts --bundle --platform=node --format=esm --packages=external --outfile=node_modules/.cache/sql-ledger/cli.mjs --log-level=warning && node node_modules/.cache/sql-ledger/cli.mjs",
     "test:e2e": "playwright test",

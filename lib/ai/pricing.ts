@@ -12,11 +12,21 @@ export type ModelPrice = {
   output: number;
 };
 
+/** The first matching prefix wins: keep "5-6" entries above "5". */
 const PRICES: Array<[string, ModelPrice]> = [
   [
     "claude-haiku-4-5",
     { input: 1, cacheWrite: 1.25, cacheRead: 0.1, output: 5 },
   ],
+  [
+    "claude-haiku-5-5",
+    { input: 0.1, cacheWrite: 0.125, cacheRead: 0.01, output: 0.5 },
+  ],
+  [
+    "claude-sonnet-5-6",
+    { input: 2, cacheWrite: 2.5, cacheRead: 0.1, output: 10 },
+  ],
+  ["claude-opus-5-6", { input: 4, cacheWrite: 5, cacheRead: 0.2, output: 20 }],
   [
     "claude-sonnet-4-5",
     { input: 3, cacheWrite: 3.75, cacheRead: 0.3, output: 15 },
@@ -67,10 +77,17 @@ export function priceForModel(model: string): {
 
 export function costMicros(model: string, usage: ModelUsage): number {
   const { price } = priceForModel(model);
-  return Math.ceil(
+  const promptTokens =
+    usage.inputTokens +
+    usage.cacheCreationInputTokens +
+    usage.cacheReadInputTokens;
+  // Haiku 5.5 charges five times as much for a whole request over 100K tokens.
+  const factor =
+    model.startsWith("claude-haiku-5-5") && promptTokens > 100_000 ? 5 : 1;
+  const micros =
     usage.inputTokens * price.input +
-      usage.cacheCreationInputTokens * price.cacheWrite +
-      usage.cacheReadInputTokens * price.cacheRead +
-      usage.outputTokens * price.output
-  );
+    usage.cacheCreationInputTokens * price.cacheWrite +
+    usage.cacheReadInputTokens * price.cacheRead +
+    usage.outputTokens * price.output;
+  return Math.ceil(Number((micros * factor).toFixed(6)));
 }

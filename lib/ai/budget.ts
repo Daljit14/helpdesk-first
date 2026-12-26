@@ -1,4 +1,5 @@
 import { createRateLimiter, type RateLimiter } from "./rate-limit";
+import { isAllAiStopped } from "./stop";
 import { getDailyCallBudget, getOrgDailyCostCapMicros } from "./config";
 import type { createAdminClient } from "@/lib/supabase/admin";
 
@@ -10,7 +11,9 @@ function utcDateKey(now = new Date()): string {
   return now.toISOString().slice(0, 10);
 }
 
+/** Every paid AI call asks here first, so the stop button is checked here too. */
 export async function checkAndConsumeDailyBudget(): Promise<boolean> {
+  if (await isAllAiStopped()) return false;
   const budget = getDailyCallBudget();
   if (budget === 0) return true;
   const now = new Date();

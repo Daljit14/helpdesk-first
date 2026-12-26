@@ -171,6 +171,15 @@ export function buildDepartments(
       group: "Data & security",
       keywords: ["database", "tables", "records", "live", "logins"],
     },
+    {
+      id: "ai-control",
+      label: "Stop AI",
+      href: "/admin/ai-control",
+      icon: "stop",
+      available: true,
+      group: "Data & security",
+      keywords: ["stop", "ai", "pause", "emergency", "kill switch"],
+    },
     flags.secureAttachmentsEnabled && {
       id: "attachments",
       label: "Attachments",

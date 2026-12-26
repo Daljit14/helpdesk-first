@@ -1,4 +1,5 @@
 import "server-only";
+import { modelRequest } from "@/lib/ai/model-request";
 import { NO_REQUESTER, toUserText } from "@/lib/agent/output-guard";
 import { screenAnswerStep } from "@/lib/answers/step-safety";
 
@@ -61,9 +62,7 @@ export async function generateChatReply(input: {
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          model: input.model,
-          max_tokens: 300,
-          temperature: 0.3,
+          ...modelRequest(input.model, { maxTokens: 300, temperature: 0.3 }),
           system: buildChatSystemPrompt(input.platform),
           messages,
         }),

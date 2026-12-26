@@ -1,0 +1,34 @@
+name: Model check
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Model to test
+        required: true
+        default: claude-haiku-5-5
+        type: choice
+        options:
+          - claude-haiku-4-5-20251001
+          - claude-haiku-5-5
+          - claude-sonnet-5-6
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Real model answers the fixed questions
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run model-check
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          MODEL_CHECK_MODEL: ${{ inputs.model }}

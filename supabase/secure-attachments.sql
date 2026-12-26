@@ -171,6 +171,7 @@ language plpgsql
 security definer
 set search_path = public
 as $$
+#variable_conflict use_column
 begin
   if auth.role() <> 'service_role' then
     raise exception 'service role required';

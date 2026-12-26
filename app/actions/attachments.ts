@@ -5,7 +5,7 @@ import sharp from "sharp";
 import { z } from "zod";
 import { getAdminSession } from "@/lib/admin/auth";
 import { isSecureAttachmentsEnabled } from "@/lib/admin/flags";
-import { MemoryRateLimiter } from "@/lib/ai/rate-limit";
+import { createResilientRateLimiter } from "@/lib/ai/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUser } from "@/lib/supabase/user";
 import { getAttachmentPolicy } from "@/lib/attachments/policy";
@@ -20,10 +20,10 @@ import { createScanner } from "@/lib/attachments/scanner";
 import { signServableAttachment } from "@/lib/attachments/scan-state";
 import { PRIVATE_BUCKET, QUARANTINE_BUCKET } from "@/lib/attachments/constants";
 
-const attachmentLimiter = new MemoryRateLimiter({
-  windowMs: 10 * 60_000,
-  maxRequests: 30,
-});
+const attachmentLimiter = createResilientRateLimiter(
+  { windowMs: 10 * 60_000, maxRequests: 30 },
+  "attachment"
+);
 
 const beginSchema = z.object({
   fileName: z.string().trim().min(1).max(512),
@@ -79,9 +79,7 @@ async function authorized(action: string) {
   if (!isSecureAttachmentsEnabled()) return null;
   const user = await getCurrentUser();
   if (!user) return null;
-  const check = await attachmentLimiter.check(
-    `attachment:${action}:${user.id}`
-  );
+  const check = await attachmentLimiter.check(`${action}:${user.id}`);
   return check.allowed ? user : null;
 }
 

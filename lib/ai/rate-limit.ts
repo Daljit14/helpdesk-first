@@ -134,6 +134,33 @@ export function createRateLimiter(
   return new MemoryRateLimiter(config);
 }
 
+/**
+ * For actions people need when things are already broken, such as asking for
+ * help: counts across server instances, and falls back to this instance's own
+ * count if the shared store is down, instead of failing the action.
+ */
+export function createResilientRateLimiter(
+  config: RateLimitConfig,
+  keyPrefix: string
+): RateLimiter {
+  const shared = createRateLimiter(config, keyPrefix);
+  const local = new MemoryRateLimiter(config);
+  return {
+    async check(identifier) {
+      try {
+        return await shared.check(identifier);
+      } catch (error) {
+        console.error(
+          "shared rate limit unavailable",
+          keyPrefix,
+          error instanceof Error ? error.message : "unknown"
+        );
+        return local.check(identifier);
+      }
+    },
+  };
+}
+
 export function getClientIp(request: Request): string {
   const headers = request.headers;
   const forwarded = headers.get("x-forwarded-for");

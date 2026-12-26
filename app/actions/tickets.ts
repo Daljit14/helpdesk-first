@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
+import type { User } from "@supabase/supabase-js";
 import { z } from "zod";
 import {
   isSecureAttachmentsEnabled,
@@ -24,7 +25,10 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/supabase/user";
 import { platforms } from "@/lib/helpdesk-data";
 import { toTicketPlatform } from "@/lib/ui-copy";
-import { MemoryRateLimiter } from "@/lib/ai/rate-limit";
+import {
+  allowRequesterAction,
+  TICKET_LIMIT_ERROR,
+} from "@/lib/tickets/rate-limit";
 import { attachTicketAttachments } from "@/lib/attachments/server";
 import { resolveOrganizationForUser } from "@/lib/org/membership";
 import { event } from "@/lib/tickets/events";
@@ -46,10 +50,6 @@ import {
 } from "@/lib/security/ticket-crypto";
 
 type Result = { error: string } | { success: true; ticketId?: string };
-const limiter = new MemoryRateLimiter({
-  windowMs: 10 * 60_000,
-  maxRequests: 20,
-});
 const inputSchema = z.object({
   message: z.string().trim().min(1).max(2000),
   platform: z.string().trim().max(40),
@@ -65,17 +65,21 @@ const inputSchema = z.object({
 });
 const ticketIdSchema = z.string().uuid();
 
-async function authorized(action: string) {
+async function authorized(
+  action: string
+): Promise<{ error: string } | { user: User }> {
   const user = await getCurrentUser();
-  if (!user) return null;
-  const rate = await limiter.check(`ticket:${action}:${user.id}`);
-  return rate.allowed ? user : null;
+  if (!user) return { error: "Not authorized." };
+  return (await allowRequesterAction(action, user.id))
+    ? { user }
+    : { error: TICKET_LIMIT_ERROR };
 }
 
 export async function createWorkflowTicket(input: unknown): Promise<Result> {
   if (!isTicketWorkflowEnabled()) return { error: "Not available." };
-  const user = await authorized("create");
-  if (!user) return { error: "Not authorized." };
+  const auth = await authorized("create");
+  if ("error" in auth) return auth;
+  const { user } = auth;
   const parsed = inputSchema.safeParse(input);
   if (
     !parsed.success ||
@@ -187,8 +191,9 @@ export async function requestHuman(
   reason: string
 ): Promise<Result> {
   if (!isTicketWorkflowEnabled()) return { error: "Not available." };
-  const user = await authorized("request-human");
-  if (!user || !ticketIdSchema.safeParse(ticketId).success)
+  const auth = await authorized("request-human");
+  if ("error" in auth) return auth;
+  if (!ticketIdSchema.safeParse(ticketId).success)
     return { error: "Not authorized." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("handoff_ticket", {
@@ -216,14 +221,15 @@ export async function recordStepOutcome(
   outcome: "worked" | "failed" | "could_not_perform"
 ): Promise<Result> {
   if (!isTicketWorkflowEnabled()) return { error: "Not available." };
-  const user = await authorized("step-outcome");
+  const auth = await authorized("step-outcome");
+  if ("error" in auth) return auth;
   const parsed = stepOutcomeSchema.safeParse({
     ticketId,
     guideSlug,
     stepIndex,
     outcome,
   });
-  if (!user || !parsed.success) return { error: "Invalid step outcome." };
+  if (!parsed.success) return { error: "Invalid step outcome." };
   const { error } = await (
     await createClient()
   ).rpc("record_step_outcome", {
@@ -242,8 +248,10 @@ export async function addUserComment(
   message: string
 ): Promise<Result> {
   if (!isTicketWorkflowEnabled()) return { error: "Not available." };
-  const user = await authorized("comment");
-  if (!user || !ticketIdSchema.safeParse(ticketId).success)
+  const auth = await authorized("comment");
+  if ("error" in auth) return auth;
+  const { user } = auth;
+  if (!ticketIdSchema.safeParse(ticketId).success)
     return { error: "Not authorized." };
   const body = z.string().trim().min(1).max(4000).safeParse(message);
   if (!body.success) return { error: "Invalid comment." };
@@ -388,8 +396,10 @@ export async function verifyTicket(
   confirmed: boolean
 ): Promise<Result> {
   if (!isTicketWorkflowEnabled()) return { error: "Not available." };
-  const user = await authorized("verify");
-  if (!user || !ticketIdSchema.safeParse(ticketId).success)
+  const auth = await authorized("verify");
+  if ("error" in auth) return auth;
+  const { user } = auth;
+  if (!ticketIdSchema.safeParse(ticketId).success)
     return { error: "Not authorized." };
   const { error } = await (
     await createClient()
@@ -434,8 +444,10 @@ export async function reopenTicketByUser(
   reason: string
 ): Promise<Result> {
   if (!portalAvailable()) return { error: "Not available." };
-  const user = await authorized("reopen");
-  if (!user || !ticketIdSchema.safeParse(ticketId).success) {
+  const auth = await authorized("reopen");
+  if ("error" in auth) return auth;
+  const { user } = auth;
+  if (!ticketIdSchema.safeParse(ticketId).success) {
     return { error: "Not authorized." };
   }
   const parsedReason = z.string().trim().min(1).max(1000).safeParse(reason);
@@ -497,8 +509,10 @@ export async function rateTicket(
   comment: string
 ): Promise<Result> {
   if (!portalAvailable()) return { error: "Not available." };
-  const user = await authorized("rate");
-  if (!user || !ticketIdSchema.safeParse(ticketId).success) {
+  const auth = await authorized("rate");
+  if ("error" in auth) return auth;
+  const { user } = auth;
+  if (!ticketIdSchema.safeParse(ticketId).success) {
     return { error: "Not authorized." };
   }
   const parsedRating = z.number().int().min(1).max(5).safeParse(rating);
@@ -541,8 +555,10 @@ export async function rejectAiSolution(
   note: string
 ): Promise<Result> {
   if (!portalAvailable()) return { error: "Not available." };
-  const user = await authorized("reject-solution");
-  if (!user || !ticketIdSchema.safeParse(ticketId).success) {
+  const auth = await authorized("reject-solution");
+  if ("error" in auth) return auth;
+  const { user } = auth;
+  if (!ticketIdSchema.safeParse(ticketId).success) {
     return { error: "Not authorized." };
   }
   const parsedNote = z.string().trim().max(1000).safeParse(note);

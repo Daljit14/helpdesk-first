@@ -2,10 +2,12 @@ import { describe, expect, test, vi } from "vitest";
 import {
   checkRateLimit,
   createRateLimiter,
+  createResilientRateLimiter,
   getRateLimiter,
   getRateLimiterKind,
   MemoryRateLimiter,
 } from "./rate-limit";
+import { UpstashRateLimiter } from "./upstash-rate-limiter";
 
 describe("MemoryRateLimiter", () => {
   test("allows requests under the limit", async () => {
@@ -64,6 +66,28 @@ describe("UpstashRateLimiter configuration", () => {
     expect(getRateLimiterKind()).toBe("upstash");
     expect(() => getRateLimiter()).toThrow(/UPSTASH_REDIS_REST_URL/);
 
+    vi.unstubAllEnvs();
+  });
+});
+
+describe("createResilientRateLimiter", () => {
+  test("keeps limiting on this instance when the shared store is down", async () => {
+    vi.stubEnv("HELP_DESK_AI_RATE_LIMIT_PROVIDER", "upstash");
+    vi.stubEnv("KV_REST_API_URL", "https://redis.test");
+    vi.stubEnv("KV_REST_API_TOKEN", "token");
+    const down = vi
+      .spyOn(UpstashRateLimiter.prototype, "check")
+      .mockRejectedValue(new Error("down"));
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const limiter = createResilientRateLimiter(
+      { windowMs: 60_000, maxRequests: 1 },
+      "resilient-test"
+    );
+    expect((await limiter.check("a")).allowed).toBe(true);
+    expect((await limiter.check("a")).allowed).toBe(false);
+    expect(down).toHaveBeenCalledTimes(2);
+    down.mockRestore();
+    log.mockRestore();
     vi.unstubAllEnvs();
   });
 });

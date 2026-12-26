@@ -56,6 +56,7 @@ import {
   requestHuman,
   verifyTicket,
 } from "./tickets";
+import { TICKET_LIMIT_ERROR } from "@/lib/tickets/rate-limit";
 
 const ticketId = "00000000-0000-4000-8000-000000000001";
 const user = { id: "user-1" };
@@ -386,6 +387,23 @@ describe("workflow ticket actions", () => {
       guide: "wifi-disconnecting",
       step: 1,
       result: "worked",
+    });
+  });
+});
+
+describe("ticket rate limit", () => {
+  test("tells a requester to wait after 20 tries, without affecting others", async () => {
+    mocks.getCurrentUser.mockResolvedValue({ id: "busy-user" });
+    for (let i = 0; i < 20; i++)
+      expect(await createWorkflowTicket({})).toEqual({
+        error: "Invalid ticket details.",
+      });
+    expect(await createWorkflowTicket({})).toEqual({
+      error: TICKET_LIMIT_ERROR,
+    });
+    mocks.getCurrentUser.mockResolvedValue({ id: "other-user" });
+    expect(await createWorkflowTicket({})).toEqual({
+      error: "Invalid ticket details.",
     });
   });
 });

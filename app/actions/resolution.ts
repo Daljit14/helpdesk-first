@@ -28,6 +28,10 @@ import {
   getCapability,
   requiredAssurance,
 } from "@/lib/autonomy/capabilities/registry";
+import {
+  allowRequesterAction,
+  TICKET_LIMIT_ERROR,
+} from "@/lib/tickets/rate-limit";
 
 type ResolutionActionResult = { error: string };
 const consentLimiter = createRateLimiter(
@@ -250,6 +254,8 @@ export async function startAiTicket(input: {
   const issue = getIssueBySlug(input.issueId);
   const platform = canonicalPlatform(input.platform);
   if (!issue || !platform) return { error: "Invalid ticket details." };
+  if (!(await allowRequesterAction("create", user.id)))
+    return { error: TICKET_LIMIT_ERROR };
 
   const admin = createAdminClient();
   const organizationId = isOrgEncryptionEnabled()

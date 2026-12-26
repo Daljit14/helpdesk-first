@@ -42,23 +42,17 @@ import {
   PING_PONG_THRESHOLD,
   recordRouteEvent,
 } from "@/lib/tickets/route-events";
+import { allowStaffAction } from "@/lib/tickets/rate-limit";
 
 type Result = { error: string } | { success: true };
 const id = z.string().uuid();
 const message = z.string().trim().min(1).max(4000);
-const limiter = new Map<string, { start: number; count: number }>();
 
 async function sessionFor(action: string, ticketId: string) {
   if (!isTicketWorkflowEnabled()) return null;
   const session = await getAdminSession();
   if (!session) return null;
-  const key = `${session.userId}:${action}`;
-  const current = limiter.get(key);
-  if (!current || Date.now() - current.start > 10 * 60_000) {
-    limiter.set(key, { start: Date.now(), count: 1 });
-  } else if (current.count++ >= 60) {
-    return null;
-  }
+  if (!(await allowStaffAction(action, session.userId))) return null;
   const { data: ticket } = await createAdminClient()
     .from("tickets")
     .select("*")

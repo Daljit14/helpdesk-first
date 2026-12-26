@@ -15,6 +15,10 @@ import {
   isTicketWorkflowEnabled,
 } from "@/lib/admin/flags";
 import { createWorkflowTicket } from "@/app/actions/tickets";
+import {
+  allowRequesterAction,
+  TICKET_LIMIT_ERROR,
+} from "@/lib/tickets/rate-limit";
 import { attachTicketAttachments } from "@/lib/attachments/server";
 import { resolveOrganizationForUser } from "@/lib/org/membership";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -170,6 +174,8 @@ export async function submitTicket(
     }
     return { fieldErrors };
   }
+  if (!(await allowRequesterAction("create", result.user.id)))
+    return { error: TICKET_LIMIT_ERROR };
 
   const attachmentPath =
     parsed.data.attachmentPath &&

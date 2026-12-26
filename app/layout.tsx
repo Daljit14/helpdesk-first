@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, IBM_Plex_Mono } from "next/font/google";
+import { headers } from "next/headers";
 import Script from "next/script";
 import { ReactNode } from "react";
 import "./globals.css";
@@ -15,6 +16,7 @@ import { membershipFor } from "@/lib/admin/auth";
 import { AnalyticsTracker } from "@/components/analytics-tracker";
 import { isUiV2Enabled } from "@/lib/ui-v2";
 import { isUiChatEnabled } from "@/lib/ui-chat";
+import { isCspNonceReportEnabled } from "@/lib/security/headers";
 
 const jakarta = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
@@ -47,6 +49,9 @@ export default async function RootLayout({
 }: {
   children: ReactNode;
 }) {
+  const nonce = isCspNonceReportEnabled()
+    ? ((await headers()).get("x-nonce") ?? undefined)
+    : undefined;
   const supabaseConfigured = isSupabaseConfigured();
   const user = supabaseConfigured ? await getCurrentUser() : null;
   let staff = false;
@@ -67,7 +72,7 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col bg-background text-foreground font-sans">
-        <Script id="theme-preload" strategy="beforeInteractive">
+        <Script id="theme-preload" strategy="beforeInteractive" nonce={nonce}>
           {`(function(){try{var t=localStorage.getItem("hf-theme");document.documentElement.classList.remove("light","dark");document.documentElement.classList.add(t==="dark"?"dark":"light")}catch(e){document.documentElement.classList.add("light")}})()`}
         </Script>
         <a

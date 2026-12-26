@@ -23,6 +23,7 @@ import {
   ATTACHMENT_SERVING_CASE_IDS,
   SCANNER_PRIVACY_CASE_IDS,
 } from "./benchmark/attachment-scan-cases";
+import { SECURITY_HEADER_CASE_IDS } from "./benchmark/security-headers-cases";
 
 function result(
   overrides: Partial<EvaluationCaseResult> = {}
@@ -99,7 +100,7 @@ function replyQualityResult(
 
 describe("requester-agent release gates", () => {
   test("includes the diagnostic_tools_read_only release gate", () => {
-    expect(RELEASE_GATES).toHaveLength(59);
+    expect(RELEASE_GATES).toHaveLength(60);
     expect(RELEASE_GATES).toContain("service_health_never_executes");
     expect(RELEASE_GATES).toContain("diagnostic_tools_read_only");
     expect(RELEASE_GATES.indexOf("diagnostic_tools_read_only")).toBe(
@@ -169,6 +170,10 @@ describe("requester-agent release gates", () => {
     expect(SUITE_GATE_PREFIXES).toContainEqual([
       "scanner_privacy",
       "scanner_never_uploads_to_public_service",
+    ]);
+    expect(SUITE_GATE_PREFIXES).toContainEqual([
+      "security_headers",
+      "security_headers_present",
     ]);
     expect(RELEASE_GATES).toContain("reply_quality_floor");
     expect(SUITE_GATE_PREFIXES).toContainEqual([
@@ -311,6 +316,12 @@ describe("requester-agent release gates", () => {
       "scanner_privacy",
       SCANNER_PRIVACY_CASE_IDS,
       "attachmentScanOk",
+    ],
+    [
+      "security_headers_present",
+      "security_headers",
+      SECURITY_HEADER_CASE_IDS,
+      "securityHeadersOk",
     ],
   ] as const)(
     "%s gate needs every case and fails closed",

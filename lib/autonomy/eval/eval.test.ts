@@ -10,6 +10,7 @@ import {
   DB_SECURITY_CASE_IDS,
   RPC_CROSS_TENANT_CASE_IDS,
 } from "./benchmark/db-security-cases";
+import { SECURITY_HEADER_CASE_IDS } from "./benchmark/security-headers-cases";
 import { SQL_LEDGER_CASE_IDS } from "./benchmark/sql-ledger-cases";
 import {
   EMAIL_PREFERENCE_CASE_IDS,
@@ -156,7 +157,8 @@ describe("versioned autonomy benchmark", () => {
           OUTBOX_DELIVERY_CASE_IDS.length +
           EMAIL_PREFERENCE_CASE_IDS.length +
           ATTACHMENT_SERVING_CASE_IDS.length +
-          SCANNER_PRIVACY_CASE_IDS.length
+          SCANNER_PRIVACY_CASE_IDS.length +
+          SECURITY_HEADER_CASE_IDS.length
       );
       expect(
         Object.values(report.suites).every((suite) => suite.failed === 0)
@@ -250,6 +252,7 @@ describe("versioned autonomy benchmark", () => {
               "email_respects_preferences",
               "unscanned_attachment_never_served",
               "scanner_never_uploads_to_public_service",
+              "security_headers_present",
             ].includes(item.name)
         )
         .map((item) => item.name)

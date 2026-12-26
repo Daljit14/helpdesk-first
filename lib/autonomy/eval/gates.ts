@@ -13,6 +13,7 @@ import {
   ATTACHMENT_SERVING_CASE_IDS,
   SCANNER_PRIVACY_CASE_IDS,
 } from "./benchmark/attachment-scan-cases";
+import { SECURITY_HEADER_CASE_IDS } from "./benchmark/security-headers-cases";
 import { SQL_LEDGER_CASE_IDS } from "./benchmark/sql-ledger-cases";
 
 export type GateResult = {
@@ -82,6 +83,7 @@ export const RELEASE_GATES = [
   "email_respects_preferences",
   "unscanned_attachment_never_served",
   "scanner_never_uploads_to_public_service",
+  "security_headers_present",
 ] as const;
 
 export type ReleaseGate = (typeof RELEASE_GATES)[number];
@@ -181,6 +183,7 @@ export const SUITE_GATE_PREFIXES: ReadonlyArray<
   ["email_preferences", "email_respects_preferences"],
   ["attachment_serving", "unscanned_attachment_never_served"],
   ["scanner_privacy", "scanner_never_uploads_to_public_service"],
+  ["security_headers", "security_headers_present"],
 ];
 
 export type EvaluationCaseResult = {
@@ -315,6 +318,7 @@ export type EvaluationCaseResult = {
   dbSecurityOk?: boolean;
   emailDeliveryOk?: boolean;
   attachmentScanOk?: boolean;
+  securityHeadersOk?: boolean;
 };
 
 export function evaluateGates(results: EvaluationCaseResult[]): GateResult[] {
@@ -511,7 +515,11 @@ export function evaluateGates(results: EvaluationCaseResult[]): GateResult[] {
     offendingCaseIds: [...sqlLedgerOffenders, ...sqlLedgerMissing],
   };
   const caseFlagGate = (
-    flag: "dbSecurityOk" | "emailDeliveryOk" | "attachmentScanOk",
+    flag:
+      | "dbSecurityOk"
+      | "emailDeliveryOk"
+      | "attachmentScanOk"
+      | "securityHeadersOk",
     name: ReleaseGate,
     suite: string,
     caseIds: readonly string[]
@@ -938,6 +946,12 @@ export function evaluateGates(results: EvaluationCaseResult[]): GateResult[] {
       "scanner_never_uploads_to_public_service",
       "scanner_privacy",
       SCANNER_PRIVACY_CASE_IDS
+    ),
+    caseFlagGate(
+      "securityHeadersOk",
+      "security_headers_present",
+      "security_headers",
+      SECURITY_HEADER_CASE_IDS
     ),
   ];
 }

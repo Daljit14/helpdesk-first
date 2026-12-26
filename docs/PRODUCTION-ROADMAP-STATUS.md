@@ -50,7 +50,7 @@ still be behind a default-off flag or waiting on unapplied SQL.
 | §8 Threat model, DFD, PIA                                     | MISSING | PARTIAL         | `docs/SECURITY-REVIEW.md`, `docs/DATA-PROTECTION.md`; no PIA or DFD.                                                                                                                                                                                                                |
 | §8 MFA for staff                                              | PARTIAL | PARTIAL         | AAL2 when enrolled or `HELP_DESK_ADMIN_REQUIRE_MFA=true`; not mandatory by default.                                                                                                                                                                                                 |
 | §8 Session inactivity / revocation                            | PARTIAL | PARTIAL         | `active_sessions` + signed admin session; no inactivity timeout.                                                                                                                                                                                                                    |
-| §8 CSP, HSTS, security headers                                | MISSING | PARTIAL         | `next.config.ts` sends HSTS, nosniff, Referrer/Permissions-Policy, enforced CSP with `'unsafe-inline'`. R7 tightens.                                                                                                                                                                |
+| §8 CSP, HSTS, security headers                                | MISSING | PARTIAL         | `next.config.ts` sends HSTS, nosniff, Referrer/Permissions-Policy, enforced CSP with `'unsafe-inline'`. R7 adds a report-only nonce policy (flag-off), gate `security_headers_present`; enforcing it is a follow-up.                                                                |
 | §8 Generic rate limits                                        | PARTIAL | PARTIAL         | AI, login, upload, outage subscription limits; no generic ticket/comment limiter.                                                                                                                                                                                                   |
 | §8 Secrets rotation runbook                                   | PARTIAL | PARTIAL         | Field-key rotation in `docs/DATA-PROTECTION.md`; no env-secret rotation runbook.                                                                                                                                                                                                    |
 | §8 Security scanning in CI                                    | PARTIAL | PARTIAL         | `.github/workflows/ci.yml` runs lint/typecheck/tests/build only.                                                                                                                                                                                                                    |
@@ -170,6 +170,17 @@ scan_failed` (plus `unscanned` when no scanner ran), derived from the existing
   unchanged and unscanned.
 
 See `SETUP-NOTES-R5.md`.
+
+## Security headers (R7, part 1)
+
+- `lib/security/headers.ts` holds every security header. `proxy.ts` adds a
+  report-only nonce policy when `HELP_DESK_CSP_NONCE_REPORT_ENABLED` is on;
+  `/api/csp-report` logs scrubbed violations.
+- Gate: `security_headers_present` (8 cases). No SQL.
+- Still to do in R7: enforce the nonce policy, legal pages, data export and
+  account deletion, retention job, pen-test scope.
+
+See `SETUP-NOTES-R7.md`.
 
 ## Production SQL added after 2026-10-29
 

@@ -34,6 +34,7 @@ Pending as of this runbook (files added since the ledger, in order):
 | 62  | `smart-intake-events.sql`   | `sha256:9320f0eb0586d65bfe345c839f24ca77142cce7d17d8615e9e12093df6f2bab0` | Re-add the old event-type check from `wave-1-2-remediation.sql`; delete rows with new types first. |
 | 63  | `db-security-hardening.sql` | `sha256:57119ee74273b0d6e59edac9cf1e7481bf9f732e69a815e45cb8be8ab955a64c` | Re-grant / reset per `SETUP-NOTES-R1.md`; brings the advisor warnings back.                        |
 | 64  | `email-delivery.sql`        | `sha256:9559c4462d728811da67491e2e84176415e83244827bfe980b6b6198229b1d50` | Drops `email_suppressions` (bounce list) and the provider columns; `skipped` rows become `dead`.   |
+| 65  | `account-deletion.sql`      | `sha256:1f0819c80e34bfefad5f3eeff8812376fcbbe860829b08011020a85260c0dd92` | Drops the deletion requests and `redact_account`; already deleted content does not come back.      |
 
 Each file ends with commented rollback statements; the column above is a
 summary. A test fails if this table drifts from `lib/sql-ledger/order.ts`

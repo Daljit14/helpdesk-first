@@ -13,6 +13,7 @@ import {
   isUserPortalEnabled,
 } from "@/lib/admin/flags";
 import { createClient } from "@/lib/supabase/server";
+import { isAccountDataEnabled } from "@/lib/account/flags";
 import { isUiV2Enabled } from "@/lib/ui-v2";
 import { PageHeader } from "@/components/ui/page-header";
 
@@ -85,6 +86,13 @@ export default async function TicketsPage() {
               pushEnabled={preferences.pushEnabled}
             />
           </div>
+        )}
+        {isAccountDataEnabled() && (
+          <p className="mt-4 text-sm">
+            <Link href="/account" className="underline underline-offset-4">
+              Download your data or delete your account
+            </Link>
+          </p>
         )}
         <div className="mt-6">
           <TicketsTable

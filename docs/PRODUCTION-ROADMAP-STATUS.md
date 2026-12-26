@@ -51,14 +51,14 @@ still be behind a default-off flag or waiting on unapplied SQL.
 | §8 MFA for staff                                              | PARTIAL | PARTIAL         | AAL2 when enrolled or `HELP_DESK_ADMIN_REQUIRE_MFA=true`; not mandatory by default.                                                                                                                                                                                                 |
 | §8 Session inactivity / revocation                            | PARTIAL | PARTIAL         | `active_sessions` + signed admin session; no inactivity timeout.                                                                                                                                                                                                                    |
 | §8 CSP, HSTS, security headers                                | MISSING | PARTIAL         | `next.config.ts` sends HSTS, nosniff, Referrer/Permissions-Policy, enforced CSP with `'unsafe-inline'`. R7 adds a report-only nonce policy (flag-off), gate `security_headers_present`; enforcing it is a follow-up.                                                                |
-| §8 Generic rate limits                                        | PARTIAL | PARTIAL         | AI, login, upload, outage subscription limits; no generic ticket/comment limiter.                                                                                                                                                                                                   |
+| §8 Generic rate limits                                        | PARTIAL | Done            | Ticket, comment and upload limits shared through Redis (#199). Comments written straight to the Supabase API are not limited.                                                                                                                                                       |
 | §8 Secrets rotation runbook                                   | PARTIAL | PARTIAL         | Field-key rotation in `docs/DATA-PROTECTION.md`; no env-secret rotation runbook.                                                                                                                                                                                                    |
 | §8 Security scanning in CI                                    | PARTIAL | Done            | `.github/workflows/security.yml`: production package audit (blocks on high) and CodeQL on every PR and weekly; Dependabot weekly. GitHub secret scanning and push protection are on.                                                                                                |
-| §8 Vendor privacy review, legal pages, pen test               | BLOCKED | BLOCKED         | No legal pages in `app/`. R7.                                                                                                                                                                                                                                                       |
+| §8 Vendor privacy review, legal pages, pen test               | BLOCKED | PARTIAL         | Draft pages at `/legal/*`; need a lawyer. Pen test needs an owner.                                                                                                                                                                                                                  |
 | §8 Database advisor findings                                  | —       | PARTIAL         | R1: `supabase/db-security-hardening.sql`, gates `no_anon_security_definer`, `rpc_rejects_cross_tenant`. Not applied anywhere yet.                                                                                                                                                   |
 | §9 Alerts                                                     | PARTIAL | PARTIAL         | Sentry (`next.config.ts`), dashboards; no alert routing. R8.                                                                                                                                                                                                                        |
 | §9 Runbooks                                                   | MISSING | PARTIAL         | `docs/PILOT-RUNBOOK.md`, `docs/DATA-PROTECTION.md`, `docs/RUNBOOK-PRODUCTION-SQL.md` (R3); no on-call or DR runbook. R6/R8.                                                                                                                                                         |
-| §9 Backups / restore drill                                    | BLOCKED | BLOCKED         | Free plan has no automatic backups. R6 after plan upgrade.                                                                                                                                                                                                                          |
+| §9 Backups / restore drill                                    | BLOCKED | PARTIAL         | Free encrypted daily backups (`SETUP-NOTES-R6.md`), waiting for two secrets. Restore drill not done.                                                                                                                                                                                |
 | §9 Load tests                                                 | MISSING | MISSING         | None.                                                                                                                                                                                                                                                                               |
 | §9 SQL migration history                                      | —       | PARTIAL         | Hand-applied SQL, empty `supabase_migrations`. R0 adds the ledger (below).                                                                                                                                                                                                          |
 | §10 Versioned adversarial set                                 | PARTIAL | Done            | `lib/autonomy/eval`, benchmark `2026-12-13.1`, 506 cases, 55 gates.                                                                                                                                                                                                                 |
@@ -86,9 +86,10 @@ Expected production state (owner's 2026-12-08 audit; confirm with the ledger):
 | 62   | `smart-intake-events.sql`                                | Not applied                               |
 | 63   | `db-security-hardening.sql`                              | Not applied (new in R1)                   |
 | 64   | `email-delivery.sql`                                     | Not applied (new in R4)                   |
+| 65   | `account-deletion.sql`                                   | Not applied (new in R7)                   |
 
 Still to run, in order: `sql-ledger.sql`, `ticket-route-events.sql`,
-`smart-intake-events.sql`, `db-security-hardening.sql`, `email-delivery.sql`. Apply them with
+`smart-intake-events.sql`, `db-security-hardening.sql`, `email-delivery.sql`, `account-deletion.sql`. Apply them with
 `docs/RUNBOOK-PRODUCTION-SQL.md` (R3): staging first, backup confirmed, one
 file at a time, `npm run sql-ledger -- verify` after each. See
 `SETUP-NOTES-R3.md`.
@@ -177,8 +178,10 @@ See `SETUP-NOTES-R5.md`.
   report-only nonce policy when `HELP_DESK_CSP_NONCE_REPORT_ENABLED` is on;
   `/api/csp-report` logs scrubbed violations.
 - Gate: `security_headers_present` (8 cases). No SQL.
-- Still to do in R7: enforce the nonce policy, legal pages, data export and
-  account deletion, retention job, pen-test scope.
+- Draft legal pages at `/legal/*`, data export and account deletion
+  (`HELP_DESK_ACCOUNT_DATA_ENABLED`, `HELP_DESK_ACCOUNT_DELETION_ENABLED`, off).
+- Still to do in R7: legal review, enforce the nonce policy, ticket retention job,
+  pen-test scope.
 
 See `SETUP-NOTES-R7.md`.
 

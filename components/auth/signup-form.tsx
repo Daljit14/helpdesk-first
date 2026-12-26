@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { signUpAction, type AuthState } from "@/app/actions/auth";
 import { Button } from "@/components/ui/button";
@@ -381,7 +382,18 @@ export function SignupForm({
               className="cursor-pointer font-semibold"
             >
               I agree to the acceptable-use and privacy terms
-            </label>
+            </label>{" "}
+            <span className="text-xs">
+              (
+              <Link href="/legal/terms" target="_blank" className="underline">
+                terms
+              </Link>
+              ,{" "}
+              <Link href="/legal/privacy" target="_blank" className="underline">
+                privacy
+              </Link>
+              )
+            </span>
             <p
               id="signup-terms-note"
               className="mt-0.5 text-xs text-muted-foreground"

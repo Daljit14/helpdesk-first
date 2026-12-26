@@ -69,6 +69,7 @@ export const SQL_APPLY_ORDER = [
   "smart-intake-events.sql",
   "db-security-hardening.sql",
   "email-delivery.sql",
+  "account-deletion.sql",
 ] as const;
 
 /** Files from here on must end with a self-record line (`npm run sql-ledger -- stamp`). */

@@ -314,6 +314,14 @@ export function ChatShell({
               Staff console
             </Link>
           )}
+          <p className="flex flex-wrap gap-x-3 px-2 pt-1 text-xs">
+            <Link href="/legal/privacy" onClick={closeDrawer}>
+              Privacy
+            </Link>
+            <Link href="/legal/terms" onClick={closeDrawer}>
+              Terms
+            </Link>
+          </p>
         </div>
       </aside>
 

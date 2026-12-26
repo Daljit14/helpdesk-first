@@ -298,6 +298,8 @@ export function AppFooter({
         <div className="flex flex-col gap-3 border-t border-border px-6 py-4 text-xs font-semibold text-foreground/70 sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <span>© 2026 HelpDesk First</span>
+            <Link href="/legal/privacy">Privacy</Link>
+            <Link href="/legal/terms">Terms</Link>
             {staff && (
               <Link href="/admin/login" className="hf-foot-staff">
                 <Lock className="h-3 w-3" aria-hidden />

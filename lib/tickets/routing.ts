@@ -16,9 +16,11 @@ export type HandoffReason =
   | "remote_assistance_required"
   | "credentials_involved"
   | "high_risk"
-  | "agent_halted";
+  | "agent_halted"
+  | "ai_time_limit";
 
 export const HANDOFF_REASON_LABELS: Record<HandoffReason, string> = {
+  ai_time_limit: "The AI didn't fix it within its time limit",
   low_confidence: "AI confidence too low",
   no_approved_guide: "No approved guide matched",
   repeated_failure: "Repeated troubleshooting failures",

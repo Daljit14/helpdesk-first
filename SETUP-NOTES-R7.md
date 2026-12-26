@@ -82,7 +82,7 @@ person. Backups keep the old data until they expire (30 days).
 
 **Not covered yet:** records from the AI agent that acts for requesters
 (`agent_sessions`, `agent_steps`, `answer_engine_runs`, `research_queries`). They
-can't be edited and are empty in production because the feature is off. Solve this
+can't be edited yet. The feature is off, but production holds a few old `agent_sessions` rows. Solve this
 before turning it on. Staff accounts can't delete themselves.
 
 To stop: unset the flag. Scheduled deletions wait until it is on again.
